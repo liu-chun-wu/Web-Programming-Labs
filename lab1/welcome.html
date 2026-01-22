@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twidder - Welcome</title>
+    <link rel="stylesheet" href="welcome.css" />
+</head>
+
+<body>
+    <!-- Outer area (blue background in Figure 5 sample) -->
+    <div id="page">
+        <!-- EXACT container: 600px wide, centered, 100px from top -->
+        <div id="welcome-container">
+            <!-- Left box: Logo and slogan area (340x400) -->
+            <div id="logo-box">
+                <!-- TODO: 把 src 改成課程提供的 logo+slogan 圖檔 -->
+                <img id="logo-image" src="wimage.png" alt="Logo and slogan" />
+            </div>
+
+            <!-- Right column: Login (top) + Signup (bottom), total height 400 -->
+            <div id="forms-column">
+                <!-- Top: Login box -->
+                <form id="login-box">
+                    <div class="row">
+                        <label for="signin-email">Email</label>
+                        <input id="signin-email" name="email" type="email" />
+                    </div>
+                    <div class="row">
+                        <label for="signin-password">Password</label>
+                        <input id="signin-password" name="password" type="password" />
+                    </div>
+                    <div class="row row--actions">
+                        <button type="submit">login</button>
+                    </div>
+                </form>
+
+                <!-- Bottom: Signup box -->
+                <form id="signup-box">
+                    <div id="signup-title">Sign up here</div>
+
+                    <div class="row">
+                        <label for="signup-firstname">First name</label>
+                        <input id="signup-firstname" name="firstname" type="text" />
+                    </div>
+                    <div class="row">
+                        <label for="signup-familyname">Family name</label>
+                        <input id="signup-familyname" name="familyname" type="text" />
+                    </div>
+                    <div class="row">
+                        <label for="signup-gender">Gender</label>
+                        <select id="signup-gender" name="gender">
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <label for="signup-city">City</label>
+                        <input id="signup-city" name="city" type="text" />
+                    </div>
+                    <div class="row">
+                        <label for="signup-country">Country</label>
+                        <input id="signup-country" name="country" type="text" />
+                    </div>
+                    <div class="row">
+                        <label for="signup-email">Email</label>
+                        <input id="signup-email" name="email" type="email" />
+                    </div>
+                    <div class="row">
+                        <label for="signup-password">Password</label>
+                        <input id="signup-password" name="password" type="password" />
+                    </div>
+                    <div class="row">
+                        <label for="signup-password-repeat">Repeat PSW</label>
+                        <input id="signup-password-repeat" name="passwordRepeat" type="password" />
+                    </div>
+
+                    <div class="row row--actions">
+                        <button type="submit">SignUp</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

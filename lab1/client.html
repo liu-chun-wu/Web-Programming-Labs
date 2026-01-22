@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twidder</title>
+
+    <link href="client.css" type="text/css" rel="stylesheet" />
+
+    <!-- Your JS files (logic + server stub) -->
+    <script src="client.js" type="text/javascript"></script>
+    <script src="serverstub.js" type="text/javascript"></script>
+
+    <!-- View: Welcome -->
+    <script type="text/view" id="welcomeview">
+    <!-- Paste ONLY the HTML that was inside <body> of welcome.html, e.g.: -->
+    <div id="page">
+        <div id="welcome-container">
+            <div id="logo-box">
+                <img id="logo-image" src="wimage.png" alt="Logo and slogan" />
+            </div>
+
+            <div id="forms-column">
+                <form id="login-box" onsubmit="return validateSignIn(event)">
+                    <div class="feedback" id="signin-feedback" aria-live="polite"></div>
+                    <div class="row">
+                        <label for="signin-email">Email</label>
+                        <input id="signin-email" name="email" type="email" required />
+                    </div>
+                    <div class="row">
+                        <label for="signin-password">Password</label>
+                        <input id="signin-password" name="password" type="password" required />
+                    </div>
+                    <div class="row row--actions">
+                        <button type="submit">login</button>
+                    </div>
+                </form>
+
+                <form id="signup-box" onsubmit="return validateSignIn(event)">
+                    <div class="feedback" id="signup-feedback" aria-live="polite"></div>
+                    <div id="signup-title">Sign up here</div>
+                    <div class="row">
+                        <label for="signup-firstname">First name</label>
+                        <input id="signup-firstname" name="firstname" type="text" required />
+                    </div>
+                    <div class="row">
+                        <label for="signup-familyname">Family name</label>
+                        <input id="signup-familyname" name="familyname" type="text" required />
+                    </div>
+                    <div class="row">
+                        <label for="signup-gender">Gender</label>
+                        <select id="signup-gender" name="gender" required>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <label for="signup-city">City</label>
+                        <input id="signup-city" name="city" type="text" required />
+                    </div>
+                    <div class="row">
+                        <label for="signup-country">Country</label>
+                        <input id="signup-country" name="country" type="text" required />
+                    </div>
+                    <div class="row">
+                        <label for="signup-email">Email</label>
+                        <input id="signup-email" name="email" type="email" required />
+                    </div>
+                    <div class="row">
+                        <label for="signup-password">Password</label>
+                        <input id="signup-password" name="password" type="password" required />
+                    </div>
+                    <div class="row">
+                        <label for="signup-password-repeat">Repeat PSW</label>
+                        <input id="signup-password-repeat" name="passwordRepeat" type="password" required />
+                    </div>
+
+                    <div class="row row--actions">
+                        <button type="submit">SignUp</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    </script>
+
+    <!-- View: Profile (placeholder for now) -->
+    <script type="text/view" id="profileview">
+      <div style="padding: 20px;">
+        Profile view placeholder (Step 2).
+      </div>
+    </script>
+</head>
+
+<body>
+    <!-- This div is where we inject the selected view -->
+    <div id="view-container"></div>
+</body>
+
+</html>

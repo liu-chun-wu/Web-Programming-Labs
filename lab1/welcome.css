@@ -1,0 +1,124 @@
+/* Page background like Figure 5 sample (blue area) */
+html,
+body {
+    height: 100%;
+    margin: 0;
+}
+
+#page {
+    min-height: 100%;
+    background: #6f8fb6;
+    padding-top: 100px;
+    /* <-- move the 100px here */
+}
+
+
+/* === Figure 4 geometry ===
+   - container width: 600px, centered
+   - margin-top: 100px
+   - height: 400px
+   - left box: 340px wide
+   - gap: 10px
+   - right column: 250px wide
+*/
+#welcome-container {
+    width: 600px;
+    height: 400px;
+    margin: 0 auto 0 auto;
+    /* <-- remove margin-top */
+    display: flex;
+    gap: 10px;
+}
+
+/* Left: 340x400 white box */
+#logo-box {
+    width: 340px;
+    height: 400px;
+    background: #ffffff;
+    border: 1px solid #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+#logo-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Right column: 250x400 */
+#forms-column {
+    width: 250px;
+    height: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    /* login/signup between box gap (Figure 4 style) */
+}
+
+/* Top login box: fixed height so bottom fills rest */
+#login-box {
+    height: 110px;
+    /* 110 + 10 gap + 280 = 400 */
+    background: #ffffff;
+    border: 1px solid #666;
+    padding: 6px;
+    margin: 0;
+}
+
+/* Bottom signup box */
+#signup-box {
+    height: 280px;
+    background: #ffffff;
+    border: 1px solid #666;
+    padding: 6px;
+    margin: 0;
+    overflow: hidden;
+}
+
+#signup-title {
+    text-align: center;
+    font-weight: bold;
+    margin: 2px 0 6px 0;
+    font-size: 12px;
+}
+
+/* Rows: label left, input right (NO table) */
+.row {
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    column-gap: 6px;
+    align-items: center;
+    margin: 2px 0;
+    font-size: 11px;
+}
+
+.row label {
+    white-space: nowrap;
+}
+
+.row input,
+.row select {
+    height: 16px;
+    font-size: 11px;
+    padding: 0 2px;
+    border: 1px solid #999;
+}
+
+/* Buttons at the last row, aligned right */
+.row--actions {
+    grid-template-columns: 1fr;
+    justify-items: end;
+    margin-top: 4px;
+}
+
+button {
+    height: 18px;
+    font-size: 11px;
+    padding: 0 8px;
+    border: 1px solid #888;
+    background: #efefef;
+    cursor: pointer;
+}
