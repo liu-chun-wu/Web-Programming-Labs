@@ -134,3 +134,16 @@ button {
 .field-error {
     border: 1px solid #b00020 !important;
 }
+
+#profile-page {
+    padding: 20px;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+.json-box {
+    border: 1px solid #999;
+    padding: 12px;
+    background: #fff;
+    max-width: 600px;
+    white-space: pre-wrap;
+}

@@ -21,6 +21,20 @@ function setFeedback(feedbackId, message) {
     if (el) el.textContent = message || "";
 }
 
+const TOKEN_STORAGE_KEY = "twidder_token";
+
+function getStoredToken() {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+function storeToken(token) {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+}
+
+function clearStoredToken() {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+}
+
 function clearFieldErrors(form) {
     form.querySelectorAll(".field-error").forEach((n) => n.classList.remove("field-error"));
 }
@@ -28,6 +42,40 @@ function clearFieldErrors(form) {
 function markFieldError(field) {
     if (field) field.classList.add("field-error");
 }
+
+function performSignUp() {
+    // Collect values from the form
+    const dataObject = {
+        email: document.getElementById("signup-email").value.trim(),
+        password: document.getElementById("signup-password").value,
+        firstname: document.getElementById("signup-firstname").value.trim(),
+        familyname: document.getElementById("signup-familyname").value.trim(),
+        gender: document.getElementById("signup-gender").value,
+        city: document.getElementById("signup-city").value.trim(),
+        country: document.getElementById("signup-country").value.trim(),
+    };
+
+    // Call server-stub signUp (Step 4 requirement)
+    const result = serverstub.signUp(dataObject); // returns {success, message, data?} :contentReference[oaicite:3]{index=3}
+
+    if (!result.success) {
+        // Show server error like validation errors (Step 4 requirement)
+        setFeedback("signup-feedback", result.message);
+        markFieldError(document.getElementById("signup-email")); // most common failure: email already exists
+        return false;
+    }
+
+    // Sign-up succeeded: show message OR redirect/log in.
+    // To keep Step 5 separate, we’ll just show the success message.
+    setFeedback("signup-feedback", result.message + " You can now sign in.");
+
+    // Optional (nice UX): clear the signup form
+    document.getElementById("signup-box").reset();
+
+    return true;
+}
+
+
 
 /**
  * Validate Sign-in form:
@@ -61,9 +109,33 @@ function validateSignIn(event) {
         return false;
     }
 
-    // Step 3 ends here: DO NOT call serverstub yet (that’s Step 5)
-    setFeedback("signin-feedback", ""); // valid
-    return false; // prevent actual submit/navigation
+    // // Step 3 ends here: DO NOT call serverstub yet (that’s Step 5)
+    // setFeedback("signin-feedback", ""); // valid
+    // return false; // prevent actual submit/navigation
+
+    // ✅ Step 5: call serverstub.signIn(email, password)
+    const email = document.getElementById("signin-email").value.trim();
+    const result = serverstub.signIn(email, pw.value); // returns {success, message, data: token} 
+
+    if (!result.success) {
+        // Show server error and ensure no token is stored
+        clearStoredToken();
+        setFeedback("signin-feedback", result.message); // e.g., "Wrong username or password." :contentReference[oaicite:13]{index=13}
+        markFieldError(document.getElementById("signin-email"));
+        markFieldError(pw);
+        return false;
+    }
+
+    // Success: store token client-side (HTML5 web storage requirement)
+    storeToken(result.data);
+
+    // The lab says: call the deciding code manually after storing token (no refresh needed)
+    decideView();
+
+    // Optional UX: clear sign-in form
+    form.reset();
+
+    return false;
 }
 
 /**
@@ -110,12 +182,55 @@ function validateSignUp(event) {
         return false;
     }
 
+    performSignUp();
+
     // Step 3 ends here: DO NOT call serverstub.signUp yet (that’s Step 4)
-    setFeedback("signup-feedback", ""); // valid
     return false;
+}
+
+function renderProfileFromToken(token) {
+    const result = serverstub.getUserDataByToken(token); // returns user object in result.data 
+    const feedback = document.getElementById("profile-feedback");
+    const jsonBox = document.getElementById("profile-json");
+
+    if (!result.success) {
+        if (feedback) feedback.textContent = result.message;
+        if (jsonBox) jsonBox.textContent = "{}";
+        return;
+    }
+
+    if (feedback) feedback.textContent = "";
+    if (jsonBox) jsonBox.textContent = JSON.stringify(result.data, null, 2);
+}
+
+
+
+function decideView() {
+    const token = getStoredToken();
+
+    if (!token) {
+        displayView("welcomeview");
+        return;
+    }
+
+    // Token exists -> show profile
+    displayView("profileview");
+
+    // After profile HTML is injected, we can render data into it
+    renderProfileFromToken(token);
+
+    // If token is invalid, renderProfileFromToken will show an error,
+    // but we should also ensure the app state is consistent.
+    // Optional hardening: verify token and if invalid -> clear token + show welcome.
+    const check = serverstub.getUserDataByToken(token);
+    if (!check.success) {
+        clearStoredToken();
+        displayView("welcomeview");
+    }
 }
 
 // Step 2: no login yet, so always show Welcome on load
 window.onload = function () {
-    displayView("welcomeview");
+    // displayView("welcomeview");
+    decideView();
 };

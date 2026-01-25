@@ -37,7 +37,7 @@
                     </div>
                 </form>
 
-                <form id="signup-box" onsubmit="return validateSignIn(event)">
+                <form id="signup-box" onsubmit="return validateSignUp(event)">
                     <div class="feedback" id="signup-feedback" aria-live="polite"></div>
                     <div id="signup-title">Sign up here</div>
                     <div class="row">
@@ -87,9 +87,15 @@
 
     <!-- View: Profile (placeholder for now) -->
     <script type="text/view" id="profileview">
-      <div style="padding: 20px;">
-        Profile view placeholder (Step 2).
-      </div>
+        <div id="profile-page">
+            <h1>Profile</h1>
+
+            <div class="feedback" id="profile-feedback" aria-live="polite"></div>
+
+            <pre id="profile-json" class="json-box">{}</pre>
+
+            <button id="profile-signout-btn" type="button">Sign out</button>
+        </div>
     </script>
 </head>
 
