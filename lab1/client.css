@@ -9,7 +9,6 @@ body {
     min-height: 100%;
     background: #6f8fb6;
     padding-top: 100px;
-    /* <-- move the 100px here */
 }
 
 
@@ -25,7 +24,6 @@ body {
     width: 600px;
     height: 400px;
     margin: 0 auto 0 auto;
-    /* <-- remove margin-top */
     display: flex;
     gap: 10px;
 }
