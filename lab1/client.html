@@ -117,17 +117,33 @@
 
             <!-- Step 6: Panels (keep them in DOM, only hide/show => preserves data) -->
             <div id="profile-panels">
-            <!-- Home panel (default visible) -->
+            <!-- Step 8 : Home panel (default visible) -->
             <div class="tab-panel tab-panel--active" data-panel="home" role="tabpanel">
-                <h2>Home</h2>
+              <h2>Home</h2>
 
-                <!-- Keep your existing debug/profile output here -->
-                <div class="feedback" id="profile-feedback" aria-live="polite"></div>
-                <pre id="profile-json" class="json-box">{}</pre>
+              <div class="feedback" id="home-feedback" aria-live="polite"></div>
 
-                <p class="hint">
-                (Step 8 will replace this with personal info + wall + post + reload.)
-                </p>
+              <!-- Personal info -->
+              <div id="home-userdata">
+                <div class="info-row"><span class="info-label">Email</span><span id="home-email"></span></div>
+                <div class="info-row"><span class="info-label">Name</span><span id="home-name"></span></div>
+                <div class="info-row"><span class="info-label">Gender</span><span id="home-gender"></span></div>
+                <div class="info-row"><span class="info-label">City</span><span id="home-city"></span></div>
+                <div class="info-row"><span class="info-label">Country</span><span id="home-country"></span></div>
+              </div>
+
+              <!-- Post message -->
+              <form id="postmessage-box" onsubmit="return validatePostMessage(event)">
+                <div class="feedback" id="postmessage-feedback" aria-live="polite"></div>
+                <textarea id="postmessage-content" rows="3" placeholder="Write something..." required></textarea>
+                <div class="post-actions">
+                  <button type="submit">Post</button>
+                  <button id="home-refresh-btn" type="button">Refresh wall</button>
+                </div>
+              </form>
+
+              <!-- Wall -->
+              <div id="home-wall"></div>
             </div>
 
             <!-- Browse panel -->

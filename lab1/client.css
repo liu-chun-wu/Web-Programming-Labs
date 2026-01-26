@@ -193,7 +193,8 @@ button {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    max-width: 450px; /* Constrains the entire form area */
+    max-width: 450px;
+    /* Constrains the entire form area */
 }
 
 /* Row alignment using flexbox */
@@ -203,14 +204,29 @@ button {
 }
 
 /* Grouped element styles */
-#changepassword-box label { width: 160px; min-width: 160px; font-size: 14px; }
-#changepassword-box input { flex-grow: 1; padding: 6px; border: 1px solid #ccc; border-radius: 3px; }
+#changepassword-box label {
+    width: 160px;
+    min-width: 160px;
+    font-size: 14px;
+}
+
+#changepassword-box input {
+    flex-grow: 1;
+    padding: 6px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+}
 
 /* Feedback message style */
-#changepassword-feedback { font-weight: bold; color: #d93025; min-height: 20px; }
+#changepassword-feedback {
+    font-weight: bold;
+    color: #d93025;
+    min-height: 20px;
+}
 
 /* Button design */
-#changepassword-box button[type="submit"], #profile-signout-btn {
+#changepassword-box button[type="submit"],
+#profile-signout-btn {
     width: fit-content;
     padding: 8px 16px;
     cursor: pointer;
@@ -220,5 +236,83 @@ button {
 
 }
 
-#changepassword-box button[type="submit"] { margin-left: 160px; } /* Aligns with inputs */
-#changepassword-box button:hover { background-color: #eee; }
+#changepassword-box button[type="submit"] {
+    margin-left: 160px;
+}
+
+/* Aligns with inputs */
+#changepassword-box button:hover {
+    background-color: #eee;
+}
+
+/* ===========================
+   Step 8: Home (personal info + post + wall)
+   =========================== */
+#home-userdata {
+    border: 1px solid #999;
+    background: #fff;
+    padding: 10px;
+    max-width: 650px;
+    margin-bottom: 12px;
+}
+
+.info-row {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 10px;
+    padding: 2px 0;
+}
+
+.info-label {
+    font-weight: bold;
+}
+
+#postmessage-box {
+    max-width: 650px;
+    border: 1px solid #999;
+    background: #fff;
+    padding: 10px;
+    margin-bottom: 12px;
+}
+
+#postmessage-content {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    font-size: 12px;
+    padding: 6px;
+    border: 1px solid #ccc;
+}
+
+.post-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+#home-wall {
+    max-width: 650px;
+    border: 1px solid #999;
+    background: #fff;
+    padding: 10px;
+}
+
+.wall-message {
+    border-bottom: 1px solid #ddd;
+    padding: 8px 0;
+}
+
+.wall-message:last-child {
+    border-bottom: none;
+}
+
+.wall-header {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.wall-content {
+    margin-top: 4px;
+    font-size: 12px;
+    white-space: pre-wrap;
+}
