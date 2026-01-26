@@ -187,3 +187,38 @@ button {
     font-size: 12px;
     opacity: 0.8;
 }
+
+/* Unified styling for the Account password form */
+#changepassword-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 450px; /* Constrains the entire form area */
+}
+
+/* Row alignment using flexbox */
+#changepassword-box .row {
+    display: flex;
+    align-items: center;
+}
+
+/* Grouped element styles */
+#changepassword-box label { width: 160px; min-width: 160px; font-size: 14px; }
+#changepassword-box input { flex-grow: 1; padding: 6px; border: 1px solid #ccc; border-radius: 3px; }
+
+/* Feedback message style */
+#changepassword-feedback { font-weight: bold; color: #d93025; min-height: 20px; }
+
+/* Button design */
+#changepassword-box button[type="submit"], #profile-signout-btn {
+    width: fit-content;
+    padding: 8px 16px;
+    cursor: pointer;
+    border-radius: 4px;
+    border: 1px solid #bbb;
+    background-color: #f8f8f8;
+
+}
+
+#changepassword-box button[type="submit"] { margin-left: 160px; } /* Aligns with inputs */
+#changepassword-box button:hover { background-color: #eee; }

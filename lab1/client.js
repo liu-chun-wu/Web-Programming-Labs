@@ -245,3 +245,39 @@ function performSignOut() {
     clearStoredToken(); // Clears the token
     decideView();       // Without token you go to the main view 
 }
+/*Function for changing the password */
+
+function validateChangePassword(event) {
+    event.preventDefault(); // no reload
+
+    const feedbackId = "changepassword-feedback";
+    const oldPw = document.getElementById("old-password").value;
+    const newPw1 = document.getElementById("new-password").value;
+    const newPw2 = document.getElementById("new-password-repeat").value;
+
+    // 1. New passwords match?
+    if (newPw1 !== newPw2) {
+        setFeedback(feedbackId, "New passwords do not match.");
+        return false;
+    }
+
+    // 2.  MIN_PASSWORD_LENGTH
+    if (newPw1.length < MIN_PASSWORD_LENGTH) {
+        setFeedback(feedbackId, "Password is too short.");
+        return false;
+    }
+
+    // 3. Call serverstub ( token, old and new password )
+    const token = getStoredToken();
+    const result = serverstub.changePassword(token, oldPw, newPw1);
+
+    // 4. Mostrar el mensaje que devuelve el servidor de la LiU
+    setFeedback(feedbackId, result.message);
+    
+    // Si tuvo éxito, limpia el formulario
+    if (result.success) {
+        document.getElementById("changepassword-box").reset();
+    }
+
+    return false;
+}

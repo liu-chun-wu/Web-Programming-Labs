@@ -2,21 +2,21 @@
 <html lang="en">
 
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Twidder</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Twidder</title>
 
-    <link href="client.css" type="text/css" rel="stylesheet" />
+  <link href="client.css" type="text/css" rel="stylesheet" />
 
-    <!-- Scripts must be in head (per lab) -->
-    <script src="client.js" type="text/javascript"></script>
-    <script src="serverstub.js" type="text/javascript"></script>
+  <!-- Scripts must be in head (per lab) -->
+  <script src="client.js" type="text/javascript"></script>
+  <script src="serverstub.js" type="text/javascript"></script>
 
-    <!-- ========================= -->
-    <!-- Step 2: Views (templates) -->
-    <!-- ========================= -->
+  <!-- ========================= -->
+  <!-- Step 2: Views (templates) -->
+  <!-- ========================= -->
 
-    <script type="text/view" id="welcomeview">
+  <script type="text/view" id="welcomeview">
     <div id="page">
       <div id="welcome-container">
         <div id="logo-box">
@@ -100,7 +100,7 @@
     </div>
   </script>
 
-    <script type="text/view" id="profileview">
+  <script type="text/view" id="profileview">
         <div id="profile-page">
             <!-- Step 6: Tabs row -->
             <div id="profile-tabs" role="tablist" aria-label="Profile tabs">
@@ -141,7 +141,25 @@
             <!-- Account panel -->
             <div class="tab-panel" data-panel="account" role="tabpanel">
                 <h2>Account</h2>
-
+                    <form id="changepassword-box" onsubmit="return validateChangePassword(event)">
+                          <div class="feedback" id="changepassword-feedback" aria-live="polite"></div>
+                          <div class="row">
+                              <label for="old-password">Current Password</label>
+                              <input id="old-password" type="password" required />
+                          </div>
+                          <div class="row">
+                              <label for="new-password">New Password</label>
+                              <input id="new-password" type="password" required />
+                          </div>
+                          <div class="row">
+                              <label for="new-password-repeat">Repeat New Password</label>
+                              <input id="new-password-repeat" type="password" required />
+                          </div>
+                          <div class="row row--actions">
+                              <button type="submit">Update Password</button>
+                          </div>
+                    </form>
+                      <hr />
                 <p class="hint">
                 (Step 7 will add change-password + sign-out here.)
                 </p>
@@ -155,8 +173,8 @@
 </head>
 
 <body>
-    <!-- Step 2: view host -->
-    <div id="view-container"></div>
+  <!-- Step 2: view host -->
+  <div id="view-container"></div>
 </body>
 
 </html>
