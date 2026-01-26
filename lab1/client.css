@@ -3,11 +3,11 @@ html,
 body {
     height: 100%;
     margin: 0;
+    background: #6f8fb6;
 }
 
 #page {
     min-height: 100%;
-    background: #6f8fb6;
     padding-top: 100px;
 }
 
