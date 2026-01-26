@@ -115,6 +115,11 @@ function setupProfileTabs() {
     const tabsContainer = document.getElementById("profile-tabs");
     if (!tabsContainer) return; // profile view not currently mounted
 
+    const signOutBtn = document.getElementById("profile-signout-btn");
+    if (signOutBtn) {
+        signOutBtn.onclick = performSignOut; // Conecta el botón con la función de arriba
+    }
+
     // Attach click listeners once (safe even if called multiple times after re-render)
     const tabs = tabsContainer.querySelectorAll(".tab");
     tabs.forEach((btn) => {
@@ -235,3 +240,8 @@ function validateSignUp(event) {
 window.onload = function () {
     decideView();
 };
+/**Making Sign Out Buttom  */
+function performSignOut() {
+    clearStoredToken(); // Clears the token
+    decideView();       // Without token you go to the main view 
+}
