@@ -94,6 +94,38 @@ function renderProfileFromToken(token) {
     return { ok: true };
 }
 
+function showProfileTab(tabName) {
+    // Mark tab buttons
+    const tabs = document.querySelectorAll("#profile-tabs .tab");
+    tabs.forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle("tab--active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+
+    // Show/hide panels
+    const panels = document.querySelectorAll("#profile-panels .tab-panel");
+    panels.forEach((panel) => {
+        const active = panel.dataset.panel === tabName;
+        panel.classList.toggle("tab-panel--active", active);
+    });
+}
+
+function setupProfileTabs() {
+    const tabsContainer = document.getElementById("profile-tabs");
+    if (!tabsContainer) return; // profile view not currently mounted
+
+    // Attach click listeners once (safe even if called multiple times after re-render)
+    const tabs = tabsContainer.querySelectorAll(".tab");
+    tabs.forEach((btn) => {
+        btn.onclick = () => showProfileTab(btn.dataset.tab);
+    });
+
+    // Step 6: Home is selected by default
+    showProfileTab("home");
+}
+
+
 /******************************
  * Step 2:  Displaying a welcomeview or profileview + step 5 token check
  ******************************/
@@ -106,6 +138,8 @@ function decideView() {
     }
 
     displayView("profileview");
+    setupProfileTabs();          // Step 6
+    renderProfileFromToken(token); // Step 5 behavior stays
 
     // Only check token once (your previous version checked twice)
     const rendered = renderProfileFromToken(token);

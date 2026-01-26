@@ -145,3 +145,45 @@ button {
     max-width: 600px;
     white-space: pre-wrap;
 }
+
+/* ===========================
+   Step 6: Profile tabs
+   =========================== */
+
+#profile-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 12px 20px 0 20px;
+}
+
+.tab {
+    border: 1px solid #666;
+    background: #eee;
+    padding: 6px 10px;
+    cursor: pointer;
+}
+
+.tab--active {
+    background: #fff;
+    border-bottom: 2px solid #000;
+    /* "marked" active tab */
+    font-weight: bold;
+}
+
+#profile-panels {
+    padding: 12px 20px 20px 20px;
+}
+
+/* Hide all panels by default; show only active */
+.tab-panel {
+    display: none;
+}
+
+.tab-panel--active {
+    display: block;
+}
+
+.hint {
+    font-size: 12px;
+    opacity: 0.8;
+}

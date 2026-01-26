@@ -101,20 +101,62 @@
   </script>
 
     <script type="text/view" id="profileview">
-    <div id="profile-page">
-      <h1>Profile</h1>
+        <div id="profile-page">
+            <!-- Step 6: Tabs row -->
+            <div id="profile-tabs" role="tablist" aria-label="Profile tabs">
+            <button class="tab tab--active" type="button" data-tab="home" role="tab" aria-selected="true">
+                Home
+            </button>
+            <button class="tab" type="button" data-tab="browse" role="tab" aria-selected="false">
+                Browse
+            </button>
+            <button class="tab" type="button" data-tab="account" role="tab" aria-selected="false">
+                Account
+            </button>
+            </div>
 
-      <div class="feedback" id="profile-feedback" aria-live="polite"></div>
+            <!-- Step 6: Panels (keep them in DOM, only hide/show => preserves data) -->
+            <div id="profile-panels">
+            <!-- Home panel (default visible) -->
+            <div class="tab-panel tab-panel--active" data-panel="home" role="tabpanel">
+                <h2>Home</h2>
 
-      <pre id="profile-json" class="json-box">{}</pre>
+                <!-- Keep your existing debug/profile output here -->
+                <div class="feedback" id="profile-feedback" aria-live="polite"></div>
+                <pre id="profile-json" class="json-box">{}</pre>
 
-      <button id="profile-signout-btn" type="button">Sign out</button>
-    </div>
-  </script>
+                <p class="hint">
+                (Step 8 will replace this with personal info + wall + post + reload.)
+                </p>
+            </div>
+
+            <!-- Browse panel -->
+            <div class="tab-panel" data-panel="browse" role="tabpanel">
+                <h2>Browse</h2>
+                <p class="hint">
+                (Step 9 will add searching another user by email and showing their wall.)
+                </p>
+            </div>
+
+            <!-- Account panel -->
+            <div class="tab-panel" data-panel="account" role="tabpanel">
+                <h2>Account</h2>
+
+                <p class="hint">
+                (Step 7 will add change-password + sign-out here.)
+                </p>
+
+                <!-- Keep the button for later wiring (Step 7) -->
+                <button id="profile-signout-btn" type="button">Sign out</button>
+            </div>
+            </div>
+        </div>
+    </script>
 </head>
 
 <body>
     <!-- Step 2: view host -->
     <div id="view-container"></div>
 </body>
+
 </html>
