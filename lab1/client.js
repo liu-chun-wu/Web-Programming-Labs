@@ -367,3 +367,75 @@ function validateChangePassword(event) {
 window.onload = function () {
     decideView();
 };
+/*Step 9. Allows to search for another user  */
+function searchUser() {
+    const email = document.getElementById("browse-email").value;
+    const container = document.getElementById("browse-result-container");
+    const response = serverstub.getUserDataByEmail(getStoredToken(), email);
+
+    if (response.success) {
+        container.style.display = "block";
+        const user = response.data;
+        
+        document.getElementById("browse-name").innerText = user.firstname + " " + user.familyname;
+        document.getElementById("browse-city").innerText = user.city;
+        document.getElementById("browse-country").innerText = user.country;
+        
+        //
+        // Connect the buttom with the user 
+        document.getElementById("browse-post-btn").onclick = () => performBrowsePost(user.email);
+        document.getElementById("browse-refresh-btn").onclick = () => refreshBrowseWall(user.email);
+        
+        // Uploads the wall for first time 
+        refreshBrowseWall(user.email);
+        // -------------------
+        
+        setFeedback("browse-feedback", "");
+    } else {
+        container.style.display = "none";
+        setFeedback("browse-feedback", response.message);
+    }
+}
+/*Function for posting on others wall*/
+function performBrowsePost(targetEmail) {
+    const token = getStoredToken();
+    const content = document.getElementById("browse-post-content").value.trim();
+    
+    if (!content) return;
+    const res = serverstub.postMessage(token, content, targetEmail);
+    if (res.success) {
+        document.getElementById("browse-post-content").value = "";
+        refreshBrowseWall(targetEmail);
+    }
+}
+// Function for looking for new messages 
+function refreshBrowseWall(targetEmail) {
+    //we get the initial data , so the server allows to write on the wall .
+    var token = getStoredToken();
+    var res = serverstub.getUserMessagesByEmail(token, targetEmail); //info of the other user 
+    var wallContainer = document.getElementById("browse-wall");
+
+    if (res.success) {
+        // Clean the wall 
+        wallContainer.innerHTML = ""; 
+
+        var mensajes = res.data;
+
+        
+        if (mensajes.length === 0) {
+            wallContainer.innerHTML = "No messages yet."; // if there is nothing to share we comunicate it to the user
+        } else {
+            // we use a simple cycle
+            for (var i = 0; i < mensajes.length; i++) {
+                var m = mensajes[i];
+                
+                // add the divs one by one 
+                wallContainer.innerHTML += 
+                    '<div class="wall-message">' +
+                        '<div class="wall-header">From: ' + m.writer + '</div>' +
+                        '<div class="wall-content">' + m.content + '</div>' +
+                    '</div>';
+            }
+        }
+    }
+}

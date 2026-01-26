@@ -149,13 +149,38 @@
             <!-- Browse panel -->
             <div class="tab-panel" data-panel="browse" role="tabpanel">
                 <h2>Browse</h2>
-                <p class="hint">
-                (Step 9 will add searching another user by email and showing their wall.)
-                </p>
-            </div>
+                <div class="row search-area">
+                    <input id="browse-email" type="email" placeholder="Enter user email..." required />
+                    <button type="button" onclick="searchUser()">Search</button>
+                </div>
 
+                <div class="feedback" id="browse-feedback" aria-live="polite"></div>
+
+                <div id="browse-result-container" style="display:none;">
+                    <div id="browse-userdata">
+                        <div class="info-row"><span class="info-label">Name:</span> <span id="browse-name"></span></div>
+                        <div class="info-row"><span class="info-label">City:</span> <span id="browse-city"></span></div>
+                        <div class="info-row"><span class="info-label">Country:</span> <span id="browse-country"></span></div>
+                    </div>
+
+                    <hr />
+
+                    <div id="browse-wall-container">
+                        <textarea id="browse-post-content" rows="3" placeholder="Write on their wall..."></textarea>
+                        <div class="post-actions">
+                            <button type="button" id="browse-post-btn">Post</button>
+                            <button type="button" id="browse-refresh-btn">Refresh wall</button>
+                        </div> 
+                        <div id="browse-wall"></div>
+                    </div>
+                </div>
+
+                <p class="hint">
+                    (Step 9 will add searching another user by email and showing their wall.)
+                </p>
+        
             <!-- Account panel -->
-            <div class="tab-panel" data-panel="account" role="tabpanel">
+            </div> <div class="tab-panel" data-panel="account" role="tabpanel">
                 <h2>Account</h2>
                     <form id="changepassword-box" onsubmit="return validateChangePassword(event)">
                           <div class="feedback" id="changepassword-feedback" aria-live="polite"></div>
