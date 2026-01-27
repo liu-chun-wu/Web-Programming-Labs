@@ -207,205 +207,271 @@ Note
 * SEO often requires SSR/SSG or pre-rendering for best results.
 
 # Architecture + Function Map (Flowchart)
+## Diagram 1 — System Context (Files + Runtime + Stub)
+
 ```mermaid
 flowchart LR
-  %% High-level runtime pieces
   subgraph Browser["Browser Runtime"]
-    DOM["DOM / Rendered Page"]
-    VC["view-container (view host)"]
-    LS[("localStorage (TOKEN_STORAGE_KEY)")]
+    DOM["DOM"]
+    LS[("localStorage (twidder_token)")]
   end
 
-  subgraph Files["Static Files"]
-    H["client.html (view templates)"]
-    C["client.css (UI styles)"]
-    J["client.js (app logic)"]
-    S["serverstub.js (fake backend)"]
+  subgraph Static["Static Files"]
+    HTML["client.html (welcomeview + profileview templates)"]
+    CSS["client.css"]
+    JS["client.js"]
+    STUB["serverstub.js"]
   end
 
-  subgraph Stub["Server Stub (in-browser)"]
-    API["serverstub APIs: signIn/signUp/signOut/getUserDataByToken/getUserMessagesByToken/postMessage/changePassword"]
+  subgraph Stub["serverstub (in browser)"]
+    API["serverstub APIs"]
     DB[("In-memory data store")]
   end
 
-  H --> DOM
-  C --> DOM
-  DOM --> VC
-
-  J --> DOM
-  J <--> LS
-  J --> API
+  HTML --> DOM
+  CSS --> DOM
+  JS --> DOM
+  JS <--> LS
+  JS --> API
   API --> DB
+```
 
-  %% client.js function groups
-  subgraph JS["client.js - Functions"]
-    subgraph Step2["Step 2: View Rendering"]
-      displayView["displayView(viewId)"]
-    end
+---
 
-    subgraph Step3["Step 3: Validation Helpers"]
-      setFeedback["setFeedback(feedbackId, msg)"]
-      clearFieldErrors["clearFieldErrors(form)"]
-      markFieldError["markFieldError(field)"]
-      MINPW["MIN_PASSWORD_LENGTH"]
-    end
+## Diagram 2 — View Templates & Injection (Step 2)
 
-    subgraph Step5["Step 5: Token Storage"]
-      getStoredToken["getStoredToken()"]
-      storeToken["storeToken(token)"]
-      clearStoredToken["clearStoredToken()"]
-    end
-
-    subgraph Step4["Step 4: Sign Up"]
-      validateSignUp["validateSignUp(event) (HTML onsubmit)"]
-      performSignUp["performSignUp()"]
-    end
-
-    subgraph Boot["App Bootstrap / Routing"]
-      decideView["decideView()"]
-      onload["window.onload"]
-    end
-
-    subgraph Step6["Step 6: Profile Tabs"]
-      setupProfileTabs["setupProfileTabs()"]
-      showProfileTab["showProfileTab(tabName)"]
-    end
-
-    subgraph Step8["Step 8: Home + Wall"]
-      loadHome["loadHome()"]
-      refreshHomeWall["refreshHomeWall()"]
-      validatePostMessage["validatePostMessage(event) (HTML onsubmit)"]
-      renderWall["renderWall(messages)"]
-    end
-
-    subgraph Step7["Step 7: Sign Out + Change Password"]
-      performSignOut["performSignOut()"]
-      validateChangePassword["validateChangePassword(event) (HTML onsubmit)"]
-    end
-
-    subgraph Inline["Inline handlers in templates"]
-      validateSignIn["validateSignIn(event) (HTML onsubmit)"]
-      HInline1["welcomeview: onsubmit validateSignIn + validateSignUp"]
-      HInline2["profileview: onsubmit validatePostMessage + validateChangePassword"]
-    end
+```mermaid
+flowchart TB
+  subgraph HTML["client.html"]
+    WV["welcomeview"]
+    PV["profileview"]
+    VC["view-container"]
   end
 
-  %% Call relationships
-  onload --> decideView
+  subgraph Step2["client.js (Step 2)"]
+    displayView["displayView(viewId)"]
+  end
 
-  decideView --> getStoredToken
-  decideView --> displayView
-  decideView --> setupProfileTabs
-  decideView --> loadHome
-  decideView --> API
-
-  HInline1 --> validateSignIn
-  HInline1 --> validateSignUp
-
-  validateSignIn --> setFeedback
-  validateSignIn --> clearFieldErrors
-  validateSignIn --> markFieldError
-  validateSignIn --> API
-  validateSignIn --> storeToken
-  validateSignIn --> decideView
-
-  validateSignUp --> setFeedback
-  validateSignUp --> clearFieldErrors
-  validateSignUp --> markFieldError
-  validateSignUp --> performSignUp
-  performSignUp --> API
-  performSignUp --> setFeedback
-
-  setupProfileTabs --> showProfileTab
-  setupProfileTabs --> performSignOut
-  setupProfileTabs --> refreshHomeWall
-
-  loadHome --> getStoredToken
-  loadHome --> API
-
-  refreshHomeWall --> getStoredToken
-  refreshHomeWall --> API
-  refreshHomeWall --> renderWall
-
-  HInline2 --> validatePostMessage
-  validatePostMessage --> getStoredToken
-  validatePostMessage --> API
-  validatePostMessage --> refreshHomeWall
-
-  HInline2 --> validateChangePassword
-  validateChangePassword --> getStoredToken
-  validateChangePassword --> API
-  validateChangePassword --> setFeedback
-
-  performSignOut --> getStoredToken
-  performSignOut --> API
-  performSignOut --> clearStoredToken
-  performSignOut --> decideView
-
+  WV --> displayView
+  PV --> displayView
+  displayView --> VC
 ```
-# Key User Flows (Sequence)
+
+---
+
+## Diagram 3 — Bootstrap + Decide View (Step 5)
+
+```mermaid
+flowchart TB
+  subgraph Boot["Bootstrap"]
+    onload["window.onload"]
+    decideView["decideView()"]
+  end
+
+  subgraph Token["Step 5: Token Storage"]
+    getTok["getStoredToken()"]
+    storeTok["storeToken(token)"]
+    clearTok["clearStoredToken()"]
+  end
+
+  subgraph Views["Views"]
+    showWelcome["displayView(welcomeview)"]
+    showProfile["displayView(profileview)"]
+  end
+
+  subgraph Init["Profile Init"]
+    setupTabs["setupProfileTabs()"]
+    loadHome["loadHome()"]
+  end
+
+  subgraph Stub["serverstub"]
+    checkToken["getUserDataByToken(token)"]
+  end
+
+  onload --> decideView
+  decideView --> getTok
+  decideView -->|no token| showWelcome
+
+  decideView -->|has token| showProfile
+  showProfile --> setupTabs
+  showProfile --> loadHome
+  decideView --> checkToken
+  checkToken -->|invalid| clearTok --> showWelcome
+
+  storeTok --> decideView
+```
+
+---
+
+## Diagram 4 — Auth Flows (Sign in / Sign up auto-login)
+
+```mermaid
+flowchart TB
+  subgraph WelcomeUI["welcomeview (forms)"]
+    SI["Sign-in form onsubmit"]
+    SU["Sign-up form onsubmit"]
+  end
+
+  subgraph Validate["Step 3: Validation"]
+    vSI["validateSignIn(event)"]
+    vSU["validateSignUp(event)"]
+    minpw["MIN_PASSWORD_LENGTH = 4"]
+  end
+
+  subgraph Signup["Step 4: Sign up + Auto-login"]
+    signUpAuto["performSignUpAndAutoLogin()"]
+  end
+
+  subgraph Token["Step 5"]
+    storeTok["storeToken(token)"]
+  end
+
+  subgraph Stub["serverstub"]
+    apiSignIn["signIn(email, password)"]
+    apiSignUp["signUp(userData)"]
+  end
+
+  subgraph Route["Routing"]
+    decideView["decideView()"]
+  end
+
+  SI --> vSI --> apiSignIn
+  apiSignIn -->|success| storeTok --> decideView
+  apiSignIn -->|fail| vSI
+
+  SU --> vSU --> signUpAuto --> apiSignUp
+  apiSignUp -->|success| apiSignIn --> storeTok --> decideView
+  apiSignUp -->|fail| signUpAuto
+```
+
+---
+
+## Diagram 5 — Tabs + Wiring (Step 6)
+
+```mermaid
+flowchart TB
+  subgraph Tabs["profileview tabs"]
+    HomeTab["Home tab (data-tab=home)"]
+    BrowseTab["Browse tab (data-tab=browse)"]
+    AccountTab["Account tab (data-tab=account)"]
+  end
+
+  subgraph Step6["Step 6"]
+    setupTabs["setupProfileTabs()"]
+    showTab["showProfileTab(tabName)"]
+  end
+
+  subgraph Buttons["Wired buttons (onclick)"]
+    homeRefresh["home-refresh-btn -> refreshHomeWall()"]
+    signOutBtn["profile-signout-btn -> performSignOut()"]
+  end
+
+  setupTabs --> showTab
+  HomeTab --> showTab
+  BrowseTab --> showTab
+  AccountTab --> showTab
+
+  setupTabs --> homeRefresh
+  setupTabs --> signOutBtn
+```
+
+---
+
+## Diagram 6 — Home Wall (Step 8)
+
+```mermaid
+flowchart TB
+  subgraph HomeUI["Home panel"]
+    PostForm["postmessage-box onsubmit"]
+    RefreshBtn["home-refresh-btn"]
+    Wall["home-wall"]
+  end
+
+  subgraph Step8["Step 8"]
+    loadHome["loadHome()"]
+    refreshHome["refreshHomeWall()"]
+    postMsg["validatePostMessage(event)"]
+    render["renderWall(home-wall, messages)"]
+    token["requireTokenOrRedirect()"]
+  end
+
+  subgraph Stub["serverstub"]
+    getUser["getUserDataByToken(token)"]
+    getMsgs["getUserMessagesByToken(token)"]
+    post["postMessage(token, content, null)"]
+  end
+
+  loadHome --> token --> getUser
+  loadHome --> refreshHome
+  RefreshBtn --> refreshHome --> token --> getMsgs --> render --> Wall
+
+  PostForm --> postMsg --> token --> post --> refreshHome
+```
+
+---
+
+## Diagram 7 — Browse (Step 9) 
+
 ```mermaid
 sequenceDiagram
   autonumber
   actor User
-  participant UI as DOM / View
-  participant App as client.js
+  participant UI as Browse Panel (DOM)
+  participant App as client.js (Step 9)
   participant LS as localStorage
   participant Stub as serverstub.js
 
-  Note over App: window.onload -> decideView()
+  Note over App: Step 9 Browse flow (search -> show user -> wall -> post -> refresh)
 
-  User->>UI: Open page / refresh
-  UI->>App: window.onload
-  App->>LS: getStoredToken()
-  alt No token
-    App->>UI: displayView(welcomeview)
-  else Has token
-    App->>UI: displayView(profileview)
-    App->>App: setupProfileTabs()
-    App->>App: loadHome()
-    App->>Stub: getUserDataByToken(token)
-    alt Token invalid
-      App->>LS: clearStoredToken()
-      App->>UI: displayView(welcomeview)
-    else Token valid
-      App->>Stub: getUserMessagesByToken(token)
-      App->>UI: renderWall(messages)
+  User->>UI: Enter email in browse-email
+  User->>UI: Click "Search" (onclick=searchUser())
+  UI->>App: searchUser()
+
+  App->>LS: Read token (via requireTokenOrRedirect/getStoredToken)
+  alt No token / invalid token
+    App-->>UI: Redirect to welcomeview (decideView/displayView)
+  else Token OK
+    App->>Stub: getUserDataByEmail(token, email)
+    alt user not found / failure
+      App-->>UI: Show error / hide result container
+    else success
+      App-->>UI: Fill browse-name/browse-city/browse-country
+      App-->>UI: Show browse-result-container
+      App->>App: Set browseTargetEmail=email
+      App->>App: refreshBrowseWall()
+      App->>Stub: getUserMessagesByEmail(token, email)
+      App-->>UI: renderWall(browse-wall, messages)
     end
   end
 
-  rect rgba(200,200,255,0.2)
-    Note over User,App: Sign in flow (welcomeview form)
-    User->>UI: Submit Sign-in form
-    UI->>App: validateSignIn(event)
-    App->>Stub: signIn(email, password)
-    alt success
-      App->>LS: storeToken(token)
-      App->>App: decideView()
-    else fail
-      App->>UI: setFeedback("signin-feedback", message)
+  rect rgba(200,255,200,0.15)
+    Note over User,App: Post to other user's wall
+    User->>UI: Type message in browse-post-content
+    User->>UI: Click "Post" (browse-post-btn)
+    UI->>App: performBrowsePost()
+
+    App->>LS: Read token
+    alt Token missing/invalid
+      App-->>UI: Redirect to welcomeview
+    else Token OK
+      App->>Stub: postMessage(token, content, toEmail=email)
+      alt post failed
+        App-->>UI: Show error feedback
+      else post success
+        App->>App: refreshBrowseWall()
+        App->>Stub: getUserMessagesByEmail(token, email)
+        App-->>UI: renderWall(browse-wall, messages)
+      end
     end
   end
 
-  rect rgba(200,255,200,0.2)
-    Note over User,App: Post message to own wall (profileview Home)
-    User->>UI: Submit Post Message form
-    UI->>App: validatePostMessage(event)
-    App->>LS: getStoredToken()
-    App->>Stub: postMessage(token, content, null)
-    App->>Stub: getUserMessagesByToken(token)
-    App->>UI: renderWall(messages)
-  end
-
-  rect rgba(255,220,200,0.2)
-    Note over User,App: Sign out flow
-    User->>UI: Click Sign out
-    UI->>App: performSignOut()
-    App->>LS: getStoredToken()
-    App->>Stub: signOut(token)
-    App->>LS: clearStoredToken()
-    App->>App: decideView()
-    App->>UI: displayView(welcomeview)
+  rect rgba(200,200,255,0.15)
+    Note over User,App: Manual refresh
+    User->>UI: Click "Refresh" (browse-refresh-btn)
+    UI->>App: refreshBrowseWall()
+    App->>LS: Read token
+    App->>Stub: getUserMessagesByEmail(token, email)
+    App-->>UI: renderWall(browse-wall, messages)
   end
 
 ```
