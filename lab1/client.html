@@ -4,27 +4,30 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>lab1</title>
+  <title>Twidder - Lab 01</title>
 
+  <!-- Step 0: Project structure (client.html uses client.css + client.js + serverstub.js) -->
   <link href="client.css" type="text/css" rel="stylesheet" />
 
-  <!-- Scripts must be in head (per lab) -->
+  <!-- Note (Lab Step 2): All script tags are located in the head -->
   <script src="client.js" type="text/javascript"></script>
   <script src="serverstub.js" type="text/javascript"></script>
 
-  <!-- ========================= -->
-  <!-- Step 2: Views (templates) -->
-  <!-- ========================= -->
+  <!-- ===================================================== -->
+  <!-- Step 2: Views (templates in <script type="text/view">) -->
+  <!-- ===================================================== -->
 
+  <!-- Step 1 + Step 2: Welcome view (sign-in + sign-up UI) -->
   <script type="text/view" id="welcomeview">
     <div id="page">
       <div id="welcome-container">
+        <!-- Step 1: Logo/slogan area -->
         <div id="logo-box">
           <img id="logo-image" src="wimage.png" alt="Logo and slogan" />
         </div>
 
         <div id="forms-column">
-          <!-- Sign in -->
+          <!-- Step 5: Sign in form (validated + uses serverstub.signIn) -->
           <form id="login-box" onsubmit="return validateSignIn(event)">
             <div class="feedback" id="signin-feedback" aria-live="polite"></div>
 
@@ -39,11 +42,11 @@
             </div>
 
             <div class="row row--actions">
-              <button type="submit">login</button>
+              <button type="submit">Login</button>
             </div>
           </form>
 
-          <!-- Sign up -->
+          <!-- Step 4: Sign up form (validated + uses serverstub.signUp) -->
           <form id="signup-box" onsubmit="return validateSignUp(event)">
             <div class="feedback" id="signup-feedback" aria-live="polite"></div>
             <div id="signup-title">Sign up here</div>
@@ -92,7 +95,7 @@
             </div>
 
             <div class="row row--actions">
-              <button type="submit">SignUp</button>
+              <button type="submit">Sign up</button>
             </div>
           </form>
         </div>
@@ -100,121 +103,137 @@
     </div>
   </script>
 
+  <!-- Step 2: Profile view (Tabs + panels) -->
   <script type="text/view" id="profileview">
-        <div id="profile-page">
-            <!-- Step 6: Tabs row -->
-            <div id="profile-tabs" role="tablist" aria-label="Profile tabs">
-            <button class="tab tab--active" type="button" data-tab="home" role="tab" aria-selected="true">
-                Home
-            </button>
-            <button class="tab" type="button" data-tab="browse" role="tab" aria-selected="false">
-                Browse
-            </button>
-            <button class="tab" type="button" data-tab="account" role="tab" aria-selected="false">
-                Account
-            </button>
+    <div id="profile-page">
+      <!-- Step 6: Tabs row -->
+      <div id="profile-tabs" role="tablist" aria-label="Profile tabs">
+        <button class="tab tab--active" type="button" data-tab="home" role="tab" aria-selected="true">
+          Home
+        </button>
+        <button class="tab" type="button" data-tab="browse" role="tab" aria-selected="false">
+          Browse
+        </button>
+        <button class="tab" type="button" data-tab="account" role="tab" aria-selected="false">
+          Account
+        </button>
+      </div>
+
+      <!-- Step 6: Panels (kept in DOM and only hidden/shown => preserves tab data) -->
+      <div id="profile-panels">
+        <!-- ================================================= -->
+        <!-- Step 8: Home panel (personal info + wall + posting) -->
+        <!-- ================================================= -->
+        <div class="tab-panel tab-panel--active" data-panel="home" role="tabpanel">
+          <h2>Home</h2>
+          <div class="feedback" id="home-feedback" aria-live="polite"></div>
+
+          <!-- Step 8.1: Personal info (excluding password) -->
+          <div id="home-userdata">
+            <div class="info-row"><span class="info-label">Email</span><span id="home-email"></span></div>
+            <div class="info-row"><span class="info-label">Name</span><span id="home-name"></span></div>
+            <div class="info-row"><span class="info-label">Gender</span><span id="home-gender"></span></div>
+            <div class="info-row"><span class="info-label">City</span><span id="home-city"></span></div>
+            <div class="info-row"><span class="info-label">Country</span><span id="home-country"></span></div>
+          </div>
+
+          <!-- Step 8.2: Post message to your own wall -->
+          <form id="postmessage-box" onsubmit="return validatePostMessage(event)">
+            <div class="feedback" id="postmessage-feedback" aria-live="polite"></div>
+            <textarea id="postmessage-content" rows="3" placeholder="Write something..." required></textarea>
+            <div class="post-actions">
+              <button type="submit">Post</button>
+              <button id="home-refresh-btn" type="button">Refresh wall</button>
+            </div>
+          </form>
+
+          <!-- Step 8.3: Wall -->
+          <div id="home-wall"></div>
+        </div>
+
+        <!-- ================================================= -->
+        <!-- Step 9: Browse panel (search other user + their wall) -->
+        <!-- ================================================= -->
+        <div class="tab-panel" data-panel="browse" role="tabpanel">
+          <h2>Browse</h2>
+
+          <div class="row search-area">
+            <label for="browse-email">Email</label>
+            <input id="browse-email" type="email" placeholder="Enter user email..." required />
+          </div>
+
+          <!-- Inline handler kept by request (current approach) -->
+          <div class="row row--actions">
+            <button type="button" onclick="searchUser()">Search</button>
+          </div>
+
+          <div class="feedback" id="browse-feedback" aria-live="polite"></div>
+
+          <!-- Hidden until a user is found -->
+          <div id="browse-result-container" style="display:none;">
+            <!-- Step 9.1: Other user's personal info -->
+            <div id="browse-userdata">
+              <div class="info-row"><span class="info-label">Name</span><span id="browse-name"></span></div>
+              <div class="info-row"><span class="info-label">City</span><span id="browse-city"></span></div>
+              <div class="info-row"><span class="info-label">Country</span><span id="browse-country"></span></div>
             </div>
 
-            <!-- Step 6: Panels (keep them in DOM, only hide/show => preserves data) -->
-            <div id="profile-panels">
-            <!-- Step 8 : Home panel (default visible) -->
-            <div class="tab-panel tab-panel--active" data-panel="home" role="tabpanel">
-              <h2>Home</h2>
+            <hr />
 
-              <div class="feedback" id="home-feedback" aria-live="polite"></div>
-
-              <!-- Personal info -->
-              <div id="home-userdata">
-                <div class="info-row"><span class="info-label">Email</span><span id="home-email"></span></div>
-                <div class="info-row"><span class="info-label">Name</span><span id="home-name"></span></div>
-                <div class="info-row"><span class="info-label">Gender</span><span id="home-gender"></span></div>
-                <div class="info-row"><span class="info-label">City</span><span id="home-city"></span></div>
-                <div class="info-row"><span class="info-label">Country</span><span id="home-country"></span></div>
+            <!-- Step 9.2: Post to other user's wall + refresh -->
+            <div id="browse-wall-container">
+              <textarea id="browse-post-content" rows="3" placeholder="Write on their wall..."></textarea>
+              <div class="post-actions">
+                <button type="button" id="browse-post-btn">Post</button>
+                <button type="button" id="browse-refresh-btn">Refresh wall</button>
               </div>
 
-              <!-- Post message -->
-              <form id="postmessage-box" onsubmit="return validatePostMessage(event)">
-                <div class="feedback" id="postmessage-feedback" aria-live="polite"></div>
-                <textarea id="postmessage-content" rows="3" placeholder="Write something..." required></textarea>
-                <div class="post-actions">
-                  <button type="submit">Post</button>
-                  <button id="home-refresh-btn" type="button">Refresh wall</button>
-                </div>
-              </form>
-
-              <!-- Wall -->
-              <div id="home-wall"></div>
+              <!-- Step 9.3: Other user's wall -->
+              <div id="browse-wall"></div>
             </div>
-
-            <!-- Browse panel -->
-            <div class="tab-panel" data-panel="browse" role="tabpanel">
-                <h2>Browse</h2>
-                <div class="row search-area">
-                    <input id="browse-email" type="email" placeholder="Enter user email..." required />
-                    <button type="button" onclick="searchUser()">Search</button>
-                </div>
-
-                <div class="feedback" id="browse-feedback" aria-live="polite"></div>
-
-                <div id="browse-result-container" style="display:none;">
-                    <div id="browse-userdata">
-                        <div class="info-row"><span class="info-label">Name:</span> <span id="browse-name"></span></div>
-                        <div class="info-row"><span class="info-label">City:</span> <span id="browse-city"></span></div>
-                        <div class="info-row"><span class="info-label">Country:</span> <span id="browse-country"></span></div>
-                    </div>
-
-                    <hr />
-
-                    <div id="browse-wall-container">
-                        <textarea id="browse-post-content" rows="3" placeholder="Write on their wall..."></textarea>
-                        <div class="post-actions">
-                            <button type="button" id="browse-post-btn">Post</button>
-                            <button type="button" id="browse-refresh-btn">Refresh wall</button>
-                        </div> 
-                        <div id="browse-wall"></div>
-                    </div>
-                </div>
-
-                <p class="hint">
-                    (Step 9 will add searching another user by email and showing their wall.)
-                </p>
-        
-            <!-- Account panel -->
-            </div> <div class="tab-panel" data-panel="account" role="tabpanel">
-                <h2>Account</h2>
-                    <form id="changepassword-box" onsubmit="return validateChangePassword(event)">
-                          <div class="feedback" id="changepassword-feedback" aria-live="polite"></div>
-                          <div class="row">
-                              <label for="old-password">Current Password</label>
-                              <input id="old-password" type="password" required />
-                          </div>
-                          <div class="row">
-                              <label for="new-password">New Password</label>
-                              <input id="new-password" type="password" required />
-                          </div>
-                          <div class="row">
-                              <label for="new-password-repeat">Repeat New Password</label>
-                              <input id="new-password-repeat" type="password" required />
-                          </div>
-                          <div class="row row--actions">
-                              <button type="submit">Update Password</button>
-                          </div>
-                    </form>
-                      <hr />
-                <p class="hint">
-                (Step 7 will add change-password + sign-out here.)
-                </p>
-
-                <!-- Keep the button for later wiring (Step 7) -->
-                <button id="profile-signout-btn" type="button">Sign out</button>
-            </div>
-            </div>
+          </div>
         </div>
-    </script>
+
+        <!-- ================================================ -->
+        <!-- Step 7: Account panel (change password + sign out) -->
+        <!-- ================================================ -->
+        <div class="tab-panel" data-panel="account" role="tabpanel">
+          <h2>Account</h2>
+
+          <form id="changepassword-box" onsubmit="return validateChangePassword(event)">
+            <div class="feedback" id="changepassword-feedback" aria-live="polite"></div>
+
+            <div class="row">
+              <label for="old-password">Current Password</label>
+              <input id="old-password" type="password" required />
+            </div>
+
+            <div class="row">
+              <label for="new-password">New Password</label>
+              <input id="new-password" type="password" required />
+            </div>
+
+            <div class="row">
+              <label for="new-password-repeat">Repeat New Password</label>
+              <input id="new-password-repeat" type="password" required />
+            </div>
+
+            <div class="row row--actions">
+              <button type="submit">Update Password</button>
+            </div>
+          </form>
+
+          <hr />
+
+          <button id="profile-signout-btn" type="button">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </script>
 </head>
 
 <body>
-  <!-- Step 2: view host -->
+  <!-- Step 2: The single-page container where a selected view is injected -->
   <div id="view-container"></div>
 </body>
 

@@ -1,5 +1,6 @@
-Questions for consideration
+Note
 ===
+# Questions for consideration
 ## 1) Why validate on the client before sending to the server? What do you gain/lose?
 
 **What you gain with client-side validation**
@@ -204,3 +205,207 @@ Questions for consideration
 * Higher engineering complexity: routing, state management, bundling, caching, error boundaries.
 * Security concerns: XSS/token handling become more critical.
 * SEO often requires SSR/SSG or pre-rendering for best results.
+
+# Architecture + Function Map (Flowchart)
+```mermaid
+flowchart LR
+  %% High-level runtime pieces
+  subgraph Browser["Browser Runtime"]
+    DOM["DOM / Rendered Page"]
+    VC["view-container (view host)"]
+    LS[("localStorage (TOKEN_STORAGE_KEY)")]
+  end
+
+  subgraph Files["Static Files"]
+    H["client.html (view templates)"]
+    C["client.css (UI styles)"]
+    J["client.js (app logic)"]
+    S["serverstub.js (fake backend)"]
+  end
+
+  subgraph Stub["Server Stub (in-browser)"]
+    API["serverstub APIs: signIn/signUp/signOut/getUserDataByToken/getUserMessagesByToken/postMessage/changePassword"]
+    DB[("In-memory data store")]
+  end
+
+  H --> DOM
+  C --> DOM
+  DOM --> VC
+
+  J --> DOM
+  J <--> LS
+  J --> API
+  API --> DB
+
+  %% client.js function groups
+  subgraph JS["client.js - Functions"]
+    subgraph Step2["Step 2: View Rendering"]
+      displayView["displayView(viewId)"]
+    end
+
+    subgraph Step3["Step 3: Validation Helpers"]
+      setFeedback["setFeedback(feedbackId, msg)"]
+      clearFieldErrors["clearFieldErrors(form)"]
+      markFieldError["markFieldError(field)"]
+      MINPW["MIN_PASSWORD_LENGTH"]
+    end
+
+    subgraph Step5["Step 5: Token Storage"]
+      getStoredToken["getStoredToken()"]
+      storeToken["storeToken(token)"]
+      clearStoredToken["clearStoredToken()"]
+    end
+
+    subgraph Step4["Step 4: Sign Up"]
+      validateSignUp["validateSignUp(event) (HTML onsubmit)"]
+      performSignUp["performSignUp()"]
+    end
+
+    subgraph Boot["App Bootstrap / Routing"]
+      decideView["decideView()"]
+      onload["window.onload"]
+    end
+
+    subgraph Step6["Step 6: Profile Tabs"]
+      setupProfileTabs["setupProfileTabs()"]
+      showProfileTab["showProfileTab(tabName)"]
+    end
+
+    subgraph Step8["Step 8: Home + Wall"]
+      loadHome["loadHome()"]
+      refreshHomeWall["refreshHomeWall()"]
+      validatePostMessage["validatePostMessage(event) (HTML onsubmit)"]
+      renderWall["renderWall(messages)"]
+    end
+
+    subgraph Step7["Step 7: Sign Out + Change Password"]
+      performSignOut["performSignOut()"]
+      validateChangePassword["validateChangePassword(event) (HTML onsubmit)"]
+    end
+
+    subgraph Inline["Inline handlers in templates"]
+      validateSignIn["validateSignIn(event) (HTML onsubmit)"]
+      HInline1["welcomeview: onsubmit validateSignIn + validateSignUp"]
+      HInline2["profileview: onsubmit validatePostMessage + validateChangePassword"]
+    end
+  end
+
+  %% Call relationships
+  onload --> decideView
+
+  decideView --> getStoredToken
+  decideView --> displayView
+  decideView --> setupProfileTabs
+  decideView --> loadHome
+  decideView --> API
+
+  HInline1 --> validateSignIn
+  HInline1 --> validateSignUp
+
+  validateSignIn --> setFeedback
+  validateSignIn --> clearFieldErrors
+  validateSignIn --> markFieldError
+  validateSignIn --> API
+  validateSignIn --> storeToken
+  validateSignIn --> decideView
+
+  validateSignUp --> setFeedback
+  validateSignUp --> clearFieldErrors
+  validateSignUp --> markFieldError
+  validateSignUp --> performSignUp
+  performSignUp --> API
+  performSignUp --> setFeedback
+
+  setupProfileTabs --> showProfileTab
+  setupProfileTabs --> performSignOut
+  setupProfileTabs --> refreshHomeWall
+
+  loadHome --> getStoredToken
+  loadHome --> API
+
+  refreshHomeWall --> getStoredToken
+  refreshHomeWall --> API
+  refreshHomeWall --> renderWall
+
+  HInline2 --> validatePostMessage
+  validatePostMessage --> getStoredToken
+  validatePostMessage --> API
+  validatePostMessage --> refreshHomeWall
+
+  HInline2 --> validateChangePassword
+  validateChangePassword --> getStoredToken
+  validateChangePassword --> API
+  validateChangePassword --> setFeedback
+
+  performSignOut --> getStoredToken
+  performSignOut --> API
+  performSignOut --> clearStoredToken
+  performSignOut --> decideView
+
+```
+# Key User Flows (Sequence)
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant UI as DOM / View
+  participant App as client.js
+  participant LS as localStorage
+  participant Stub as serverstub.js
+
+  Note over App: window.onload -> decideView()
+
+  User->>UI: Open page / refresh
+  UI->>App: window.onload
+  App->>LS: getStoredToken()
+  alt No token
+    App->>UI: displayView(welcomeview)
+  else Has token
+    App->>UI: displayView(profileview)
+    App->>App: setupProfileTabs()
+    App->>App: loadHome()
+    App->>Stub: getUserDataByToken(token)
+    alt Token invalid
+      App->>LS: clearStoredToken()
+      App->>UI: displayView(welcomeview)
+    else Token valid
+      App->>Stub: getUserMessagesByToken(token)
+      App->>UI: renderWall(messages)
+    end
+  end
+
+  rect rgba(200,200,255,0.2)
+    Note over User,App: Sign in flow (welcomeview form)
+    User->>UI: Submit Sign-in form
+    UI->>App: validateSignIn(event)
+    App->>Stub: signIn(email, password)
+    alt success
+      App->>LS: storeToken(token)
+      App->>App: decideView()
+    else fail
+      App->>UI: setFeedback("signin-feedback", message)
+    end
+  end
+
+  rect rgba(200,255,200,0.2)
+    Note over User,App: Post message to own wall (profileview Home)
+    User->>UI: Submit Post Message form
+    UI->>App: validatePostMessage(event)
+    App->>LS: getStoredToken()
+    App->>Stub: postMessage(token, content, null)
+    App->>Stub: getUserMessagesByToken(token)
+    App->>UI: renderWall(messages)
+  end
+
+  rect rgba(255,220,200,0.2)
+    Note over User,App: Sign out flow
+    User->>UI: Click Sign out
+    UI->>App: performSignOut()
+    App->>LS: getStoredToken()
+    App->>Stub: signOut(token)
+    App->>LS: clearStoredToken()
+    App->>App: decideView()
+    App->>UI: displayView(welcomeview)
+  end
+
+```

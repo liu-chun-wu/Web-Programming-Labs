@@ -1,34 +1,45 @@
-/* Page background like Figure 5 sample (blue area) */
+/*
+ * Twidder - Lab 01 (TDDD97/732A56)
+ * client.css
+ *
+ * Organized by lab steps for readability (Style A).
+ */
+
+/* =========================================================
+ * Step 1: Welcome view layout (Figure 4/5 style)
+ * ========================================================= */
+
+/* Page background (the blue area behind the white boxes) */
 html,
 body {
     height: 100%;
     margin: 0;
-    background: #6f8fb6;
 }
 
+/* The Welcome view wrapper (gives us the blue page background) */
 #page {
     min-height: 100%;
+    background: #6f8fb6;
     padding-top: 100px;
 }
 
-
-/* === Figure 4 geometry ===1
-   - container width: 600px, centered
-   - margin-top: 100px
-   - height: 400px
-   - left box: 340px wide
-   - gap: 10px
-   - right column: 250px wide
+/*
+  Welcome view geometry (no tables allowed):
+  - container width: 600px, centered
+  - height: 400px
+  - left box: 340px wide
+  - right column: 250px wide
+  - gap: 10px
 */
 #welcome-container {
     width: 600px;
     height: 400px;
-    margin: 0 auto 0 auto;
+    margin: 0 auto;
     display: flex;
     gap: 10px;
 }
 
-/* Left: 340x400 white box */
+/* Left: logo/slogan box */
 #logo-box {
     width: 340px;
     height: 400px;
@@ -46,17 +57,16 @@ body {
     object-fit: contain;
 }
 
-/* Right column: 250x400 */
+/* Right: stacked forms column */
 #forms-column {
     width: 250px;
     height: 400px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    /* login/signup between box gap (Figure 4 style) */
 }
 
-/* Top login box: fixed height so bottom fills rest */
+/* Sign-in form box */
 #login-box {
     height: 110px;
     /* 110 + 10 gap + 280 = 400 */
@@ -66,7 +76,7 @@ body {
     margin: 0;
 }
 
-/* Bottom signup box */
+/* Sign-up form box */
 #signup-box {
     height: 280px;
     background: #ffffff;
@@ -83,7 +93,7 @@ body {
     font-size: 12px;
 }
 
-/* Rows: label left, input right (NO table) */
+/* Shared row pattern: label left, input right */
 .row {
     display: grid;
     grid-template-columns: 70px 1fr;
@@ -105,13 +115,14 @@ body {
     border: 1px solid #999;
 }
 
-/* Buttons at the last row, aligned right */
+/* Action rows: align buttons to the right */
 .row--actions {
     grid-template-columns: 1fr;
     justify-items: end;
     margin-top: 4px;
 }
 
+/* Generic button styles */
 button {
     height: 18px;
     font-size: 11px;
@@ -121,34 +132,26 @@ button {
     cursor: pointer;
 }
 
+/* Feedback area (no window.alert allowed in the lab) */
 .feedback {
     min-height: 14px;
     margin: 2px 0 6px 0;
     font-size: 11px;
     color: #b00020;
-    /* readable error color */
 }
 
 .field-error {
     border: 1px solid #b00020 !important;
 }
 
+/* =========================================================
+ * Step 6: Profile view shell (tabs + panels)
+ * ========================================================= */
+
 #profile-page {
     padding: 20px;
     font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
 }
-
-.json-box {
-    border: 1px solid #999;
-    padding: 12px;
-    background: #fff;
-    max-width: 600px;
-    white-space: pre-wrap;
-}
-
-/* ===========================
-   Step 6: Profile tabs
-   =========================== */
 
 #profile-tabs {
     display: flex;
@@ -183,31 +186,28 @@ button {
     display: block;
 }
 
-.hint {
-    font-size: 12px;
-    opacity: 0.8;
-}
+/* =========================================================
+ * Step 7: Account tab (change password + sign out)
+ * ========================================================= */
 
-/* Unified styling for the Account password form */
 #changepassword-box {
     display: flex;
     flex-direction: column;
     gap: 12px;
     max-width: 450px;
-    /* Constrains the entire form area */
 }
 
-/* Row alignment using flexbox */
+/* Account rows: better alignment than the small Welcome forms */
 #changepassword-box .row {
     display: flex;
     align-items: center;
+    margin: 0;
+    font-size: 14px;
 }
 
-/* Grouped element styles */
 #changepassword-box label {
     width: 160px;
     min-width: 160px;
-    font-size: 14px;
 }
 
 #changepassword-box input {
@@ -215,16 +215,16 @@ button {
     padding: 6px;
     border: 1px solid #ccc;
     border-radius: 3px;
+    height: auto;
+    font-size: 14px;
 }
 
-/* Feedback message style */
 #changepassword-feedback {
     font-weight: bold;
     color: #d93025;
     min-height: 20px;
 }
 
-/* Button design */
 #changepassword-box button[type="submit"],
 #profile-signout-btn {
     width: fit-content;
@@ -233,21 +233,23 @@ button {
     border-radius: 4px;
     border: 1px solid #bbb;
     background-color: #f8f8f8;
-
+    height: auto;
+    font-size: 13px;
 }
 
 #changepassword-box button[type="submit"] {
     margin-left: 160px;
 }
 
-/* Aligns with inputs */
-#changepassword-box button:hover {
+#changepassword-box button:hover,
+#profile-signout-btn:hover {
     background-color: #eee;
 }
 
-/* ===========================
-   Step 8: Home (personal info + post + wall)
-   =========================== */
+/* =========================================================
+ * Step 8: Home tab (personal info + post + wall)
+ * ========================================================= */
+
 #home-userdata {
     border: 1px solid #999;
     background: #fff;
@@ -297,6 +299,7 @@ button {
     padding: 10px;
 }
 
+/* Shared wall message styling (Home + Browse) */
 .wall-message {
     border-bottom: 1px solid #ddd;
     padding: 8px 0;
@@ -315,4 +318,42 @@ button {
     margin-top: 4px;
     font-size: 12px;
     white-space: pre-wrap;
+}
+
+/* =========================================================
+ * Step 9: Browse tab (search other user + their wall)
+ * ========================================================= */
+
+.search-area {
+    max-width: 650px;
+    margin-bottom: 6px;
+}
+
+/* Reuse the Home look */
+#browse-userdata {
+    border: 1px solid #999;
+    background: #fff;
+    padding: 10px;
+    max-width: 650px;
+    margin-bottom: 12px;
+}
+
+#browse-wall-container {
+    max-width: 650px;
+}
+
+#browse-post-content {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    font-size: 12px;
+    padding: 6px;
+    border: 1px solid #ccc;
+}
+
+#browse-wall {
+    border: 1px solid #999;
+    background: #fff;
+    padding: 10px;
+    margin-top: 10px;
 }
