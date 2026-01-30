@@ -1,25 +1,24 @@
-/* Page background like Figure 5 sample (blue area) */
+/*Css File : Juan Ignacio Acevedo and Chun Wu Liu 
+/*This file contains all the design details of our ourpage . There are going to be comments explaining what each figure means.
+
+
+/*Design elements for the Welcome View:
+
+/* Page background for W.V ,  like Figure 5 sample  */
 html,
 body {
     height: 100%;
     margin: 0;
     background: #6f8fb6;
 }
-
+/*Preventing that the content is shown in the border*/
 #page {
     min-height: 100%;
     padding-top: 100px;
 }
 
 
-/* === Figure 4 geometry ===1
-   - container width: 600px, centered
-   - margin-top: 100px
-   - height: 400px
-   - left box: 340px wide
-   - gap: 10px
-   - right column: 250px wide
-*/
+/*Contains the logo and the boxes where the user is going to put his dataa*/
 #welcome-container {
     width: 600px;
     height: 400px;
@@ -28,7 +27,7 @@ body {
     gap: 10px;
 }
 
-/* Left: 340x400 white box */
+/* Logo Box according to the dimension in Figure 4*/
 #logo-box {
     width: 340px;
     height: 400px;
@@ -39,24 +38,24 @@ body {
     justify-content: center;
     overflow: hidden;
 }
-
+/* Logo Image according to the dimension in Figure 4*/
 #logo-image {
     width: 100%;
     height: 100%;
     object-fit: contain;
 }
 
-/* Right column: 250x400 */
+/* We use columns of css instead of tables from the HTML file*/
 #forms-column {
     width: 250px;
     height: 400px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    /* login/signup between box gap (Figure 4 style) */
+    
 }
 
-/* Top login box: fixed height so bottom fills rest */
+/* Top login box */
 #login-box {
     height: 110px;
     /* 110 + 10 gap + 280 = 400 */
@@ -83,7 +82,7 @@ body {
     font-size: 12px;
 }
 
-/* Rows: label left, input right (NO table) */
+/* Rows: label left, input right . We choose a size big enough so all the sections can be read correctly */
 .row {
     display: grid;
     grid-template-columns: 70px 1fr;
@@ -111,7 +110,7 @@ body {
     justify-items: end;
     margin-top: 4px;
 }
-
+/*Button for Sign Up*/
 button {
     height: 18px;
     font-size: 11px;
@@ -126,18 +125,24 @@ button {
     margin: 2px 0 6px 0;
     font-size: 11px;
     color: #b00020;
-    /* readable error color */
+    /* readable Error color in the incorrect section */
 }
-
+/*This makes the error visible no matter the other colors*/
 .field-error {
     border: 1px solid #b00020 !important;
 }
+/*Welcome View is finished*/
 
+
+/*Log in view. Now we are going to design how the Twidder looks after the user sign in correctly. This part is applied for Home , Browse and Account*/
+
+/*Design and margins of the page. The # means that the Id is for the entire Profile view*/
 #profile-page {
     padding: 20px;
     font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
 }
 
+/*This part was required for step 2 . At the final model it is not needed anymore
 .json-box {
     border: 1px solid #999;
     padding: 12px;
@@ -145,10 +150,9 @@ button {
     max-width: 600px;
     white-space: pre-wrap;
 }
+*/
 
-/* ===========================
-   Step 6: Profile tabs
-   =========================== */
+/*Step 6: Profile tabs for Home , Browse and Acount */
 
 #profile-tabs {
     display: flex;
@@ -160,9 +164,9 @@ button {
     border: 1px solid #666;
     background: #eee;
     padding: 6px 10px;
-    cursor: pointer;
+    cursor : pointer;
 }
-
+/*The class that Java Script uses for noticing which tab is active*/
 .tab--active {
     background: #fff;
     border-bottom: 2px solid #000;
@@ -194,6 +198,10 @@ button {
     flex-direction: column;
     gap: 12px;
     max-width: 450px;
+    background: #fff;           
+    border: 1px solid #999;     
+    padding: 20px;             
+    border-radius: 4px;         
     /* Constrains the entire form area */
 }
 
@@ -211,6 +219,8 @@ button {
 }
 
 #changepassword-box input {
+    min-width: 140px;
+    width: auto;
     flex-grow: 1;
     padding: 6px;
     border: 1px solid #ccc;
@@ -225,29 +235,29 @@ button {
 }
 
 /* Button design */
-#changepassword-box button[type="submit"],
-#profile-signout-btn {
-    width: fit-content;
-    padding: 8px 16px;
+#changepassword-box button[type="submit"],#profile-signout-btn
+ {
+    width: auto;
+    min-width: 140px;
+    padding: 12px 20px;
     cursor: pointer;
     border-radius: 4px;
     border: 1px solid #bbb;
     background-color: #f8f8f8;
-
+    font-size: 14px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
 }
 
 #changepassword-box button[type="submit"] {
     margin-left: 160px;
+    margin-top: 10px;
 }
+/* Step 8: Home (personal info + post + wall) . We also recycle some from here in the Browse tab*/
 
-/* Aligns with inputs */
-#changepassword-box button:hover {
-    background-color: #eee;
-}
-
-/* ===========================
-   Step 8: Home (personal info + post + wall)
-   =========================== */
 #home-userdata {
     border: 1px solid #999;
     background: #fff;
@@ -315,4 +325,28 @@ button {
     margin-top: 4px;
     font-size: 12px;
     white-space: pre-wrap;
+}
+
+/*Browse tab small details*/
+.search-area {
+    background: #fff;          
+    border: 1px solid #999;     
+    padding: 15px;              
+    max-width: 650px;           
+    margin-bottom: 20px;        
+    display: flex;             
+    gap: 10px;                 
+}
+
+.search-area input {
+    flex-grow: 1;               
+    padding: 5px;               
+}
+#browse-feedback {
+    margin-top: 10px;       
+    font-weight: bold;      
+    color: #b91c1c;         
+    font-size: 30px;        
+    max-width: 650px;
+    font-family: "Comic Sans MS", "Comic Sans", cursive;       
 }

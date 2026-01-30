@@ -349,6 +349,11 @@ function validateChangePassword(event) {
         return false;
     }
 
+    if (oldPw === newPw1) {
+        setFeedback(feedbackId, "New password must be different from the current one.");
+        return false;
+    }
+
     const token = getStoredToken();
     const result = serverstub.changePassword(token, oldPw, newPw1);
 
@@ -376,7 +381,8 @@ function searchUser() {
     if (response.success) {
         container.style.display = "block";
         const user = response.data;
-        
+        document.getElementById("browse-email-display").innerText = user.email || "";
+        document.getElementById("browse-gender").innerText = user.gender || "";
         document.getElementById("browse-name").innerText = user.firstname + " " + user.familyname;
         document.getElementById("browse-city").innerText = user.city;
         document.getElementById("browse-country").innerText = user.country;
@@ -401,7 +407,10 @@ function performBrowsePost(targetEmail) {
     const token = getStoredToken();
     const content = document.getElementById("browse-post-content").value.trim();
     
-    if (!content) return;
+    if (!content) {
+        setFeedback("browse-feedback", "You cannot post an empty message.");
+        return;
+    }
     const res = serverstub.postMessage(token, content, targetEmail);
     if (res.success) {
         document.getElementById("browse-post-content").value = "";
