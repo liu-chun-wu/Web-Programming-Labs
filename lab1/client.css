@@ -11,6 +11,7 @@ body {
     margin: 0;
     background: #6f8fb6;
 }
+
 /*Preventing that the content is shown in the border*/
 #page {
     min-height: 100%;
@@ -38,6 +39,7 @@ body {
     justify-content: center;
     overflow: hidden;
 }
+
 /* Logo Image according to the dimension in Figure 4*/
 #logo-image {
     width: 100%;
@@ -52,7 +54,7 @@ body {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    
+
 }
 
 /* Top login box */
@@ -110,6 +112,7 @@ body {
     justify-items: end;
     margin-top: 4px;
 }
+
 /*Button for Sign Up*/
 button {
     height: 18px;
@@ -127,10 +130,12 @@ button {
     color: #b00020;
     /* readable Error color in the incorrect section */
 }
+
 /*This makes the error visible no matter the other colors*/
 .field-error {
     border: 1px solid #b00020 !important;
 }
+
 /*Welcome View is finished*/
 
 
@@ -164,11 +169,12 @@ button {
     border: 1px solid #666;
     background: #eee;
     padding: 6px 10px;
-    cursor : pointer;
+    cursor: pointer;
 }
+
 /*The class that Java Script uses for noticing which tab is active*/
 .tab--active {
-    background: #fff;
+    background: yellow;
     border-bottom: 2px solid #000;
     /* "marked" active tab */
     font-weight: bold;
@@ -198,10 +204,10 @@ button {
     flex-direction: column;
     gap: 12px;
     max-width: 450px;
-    background: #fff;           
-    border: 1px solid #999;     
-    padding: 20px;             
-    border-radius: 4px;         
+    background: #fff;
+    border: 1px solid #999;
+    padding: 20px;
+    border-radius: 4px;
     /* Constrains the entire form area */
 }
 
@@ -235,8 +241,8 @@ button {
 }
 
 /* Button design */
-#changepassword-box button[type="submit"],#profile-signout-btn
- {
+#changepassword-box button[type="submit"],
+#profile-signout-btn {
     width: auto;
     min-width: 140px;
     padding: 12px 20px;
@@ -256,6 +262,7 @@ button {
     margin-left: 160px;
     margin-top: 10px;
 }
+
 /* Step 8: Home (personal info + post + wall) . We also recycle some from here in the Browse tab*/
 
 #home-userdata {
@@ -329,24 +336,25 @@ button {
 
 /*Browse tab small details*/
 .search-area {
-    background: #fff;          
-    border: 1px solid #999;     
-    padding: 15px;              
-    max-width: 650px;           
-    margin-bottom: 20px;        
-    display: flex;             
-    gap: 10px;                 
+    background: #fff;
+    border: 1px solid #999;
+    padding: 15px;
+    max-width: 650px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 10px;
 }
 
 .search-area input {
-    flex-grow: 1;               
-    padding: 5px;               
+    flex-grow: 1;
+    padding: 5px;
 }
+
 #browse-feedback {
-    margin-top: 10px;       
-    font-weight: bold;      
-    color: #b91c1c;         
-    font-size: 30px;        
+    margin-top: 10px;
+    font-weight: bold;
+    color: #b91c1c;
+    font-size: 30px;
     max-width: 650px;
-    font-family: "Comic Sans MS", "Comic Sans", cursive;       
+    font-family: "Comic Sans MS", "Comic Sans", cursive;
 }
