@@ -417,10 +417,14 @@ function searchUser() {
     const nameEl = document.getElementById("browse-name");
     const cityEl = document.getElementById("browse-city");
     const countryEl = document.getElementById("browse-country");
+    const genderEl = document.getElementById("browse-gender");
+    const emailEl = document.getElementById("browse-email-display");
 
     if (nameEl) nameEl.textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
     if (cityEl) cityEl.textContent = u.city || "";
     if (countryEl) countryEl.textContent = u.country || "";
+    if (genderEl) genderEl.textContent = u.gender || "";
+    if (emailEl) emailEl.textContent = u.email || "";
 
     if (resultContainer) resultContainer.style.display = "block";
 
