@@ -25,16 +25,24 @@
 
 ```mermaid
 flowchart LR
-  subgraph IN["Inbound Adapter HTTP"]
+  %% ---------------------------
+  %% Inbound Adapter (HTTP)
+  %% ---------------------------
+  subgraph IN["Inbound Adapter<br>and HTTP request"]
     SP["server.py / routes<br/>Flask handlers<br/>- parse request JSON URL<br/>- read Authorization header<br/>- call use case ports<br/>- return JSON envelope"]
   end
 
-  subgraph CORE["Core Application and Domain"]
-    subgraph INBOUND_BOUNDARY["Core Boundary Inbound Ports"]
+  %% ---------------------------
+  %% Core (Application + Domain)
+  %% ---------------------------
+  subgraph CORE["Core Application"]
+    %% Core boundary on the inbound side
+    subgraph INBOUND_BOUNDARY["Inbound Ports"]
       AUTHAPI["core/inbound_ports.py<br/>AuthUserAPI<br/>- sign_in sign_out<br/>- sign_up change_password<br/>- get_user_data_by_token by_email"]
       MSGAPI["core/inbound_ports.py<br/>MessageAPI<br/>- post_message<br/>- get_user_messages_by_token by_email"]
     end
 
+    %% Use-case implementations
     subgraph SERVICES["Use Case Implementations"]
       AUTHSVC["core/services/auth_user_service.py<br/>AuthUserService<br/>implements AuthUserAPI"]
       MSGSVC["core/services/message_service.py<br/>MessageService<br/>implements MessageAPI"]
@@ -44,39 +52,66 @@ flowchart LR
     SEC["core/security.py<br/>hash verify password<br/>generate token"]
     ERR["core/errors.py<br/>Domain errors and mapping"]
 
-    subgraph OUTBOUND_BOUNDARY["Core Boundary Outbound Ports"]
+    %% Core boundary on the outbound side (same side as DB)
+    subgraph OUTBOUND_BOUNDARY["Outbound Ports"]
       OUTPORTS["core/outbound_ports.py<br/>Outbound Ports Interfaces<br/>- UserRepoPort<br/>- TokenRepoPort<br/>- MessageRepoPort"]
     end
   end
 
-  subgraph OUT["Outbound Adapters Persistence"]
+
+  %% ---------------------------
+  %% Outbound Adapters (Persistence)
+  %% ---------------------------
+  subgraph OUT["Outbound Adapters"]
     SQLR["adapters/sqlite_repo.py<br/>SQLiteRepo<br/>implements outbound ports<br/>calls database_helper CRUD"]
     DBH["database_helper.py<br/>SQL-only CRUD<br/>no sign_in sign_up logic"]
   end
 
+  %% ---------------------------
+  %% External Resources (same side as outbound ports)
+  %% ---------------------------
   subgraph EXT["External Resources"]
     DB["database.db<br/>SQLite file runtime generated"]
     SCHEMA["schema.sql<br/>init tables"]
   end
 
+
+  %% ---------------------------
+  %% Wiring and Dependencies
+  %% ---------------------------
+
+  %% Services implement inbound ports
+  AUTHSVC -->|implements| AUTHAPI 
+  MSGSVC -->|implements| MSGAPI
+  
+  %% Inbound calls inbound use-case ports
   SP -->|calls port| AUTHAPI
   SP -->|calls port| MSGAPI
-  AUTHSVC -->|implements| AUTHAPI
-  MSGSVC -->|implements| MSGAPI
+
+  %% Services use helpers models errors
   AUTHSVC -->|uses| MODELS
   MSGSVC -->|uses| MODELS
   AUTHSVC -->|uses| SEC
   AUTHSVC -->|uses| ERR
   MSGSVC -->|uses| ERR
+
+  %% Services depend on outbound ports
   AUTHSVC -->|depends on| OUTPORTS
   MSGSVC -->|depends on| OUTPORTS
+
+  %% Outbound adapter implements outbound ports
   SQLR -->|implements| OUTPORTS
+
+  %% Composition root in server.py creates and injects
   SP -->|creates repo| SQLR
   SP -->|creates use case| AUTHSVC
   SP -->|creates use case| MSGSVC
+
+  %% Outbound adapter to DB helper to DB
   SQLR -->|CRUD| DBH
-  DBH --> DB
+  DBH --> SCHEMA
   SCHEMA -->|initializes| DB
+  DBH --> |Access| DB
 ```
 
 ---
