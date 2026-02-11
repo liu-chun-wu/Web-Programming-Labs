@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import re
+
 from twidder.core import models, security
 from twidder.core.errors import (
     InvalidCredentialsError,
@@ -16,6 +18,20 @@ from twidder.core.outbound_ports import TokenRepoPort, UserRepoPort
 
 # NOTE: keep in sync with client-side validation rules (Lab 1).
 MIN_PASSWORD_LENGTH = 6
+EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _is_missing(value: Any) -> bool:
+    if value is None:
+        return True
+    text = str(value).strip()
+    if text == "":
+        return True
+    return text.lower() in {"none", "null"}
+
+
+def _is_valid_email(email: str) -> bool:
+    return bool(EMAIL_REGEX.match(email))
 
 
 class AuthUserService(AuthUserAPI):
@@ -28,7 +44,7 @@ class AuthUserService(AuthUserAPI):
         self.token_repo = token_repo
 
     def sign_in(self, username: str, password: str) -> str:
-        if not username or not password:
+        if _is_missing(username) or _is_missing(password):
             raise ValidationError("Missing credentials.")
 
         user = self.user_repo.get_user_by_email(username)
@@ -53,11 +69,13 @@ class AuthUserService(AuthUserAPI):
         country: str,
     ) -> None:
         fields = [email, password, firstname, familyname, gender, city, country]
-        if any(field is None or str(field).strip() == "" for field in fields):
+        if any(_is_missing(field) for field in fields):
             raise ValidationError("Missing required fields.")
 
         if len(password) < MIN_PASSWORD_LENGTH:
             raise ValidationError("Password too short.")
+        if not _is_valid_email(str(email)):
+            raise ValidationError("Invalid email.")
 
         if self.user_repo.get_user_by_email(email):
             raise UserExistsError()
@@ -74,19 +92,19 @@ class AuthUserService(AuthUserAPI):
         self.user_repo.create_user(user)
 
     def sign_out(self, token: str) -> None:
-        if not token:
+        if _is_missing(token):
             raise InvalidTokenError()
         if not self.token_repo.get_email_by_token(token):
             raise InvalidTokenError()
         self.token_repo.delete_token(token)
 
     def change_password(self, token: str, oldpassword: str, newpassword: str) -> None:
-        if not token:
+        if _is_missing(token):
             raise InvalidTokenError()
         email = self.token_repo.get_email_by_token(token)
         if not email:
             raise InvalidTokenError()
-        if not oldpassword or not newpassword:
+        if _is_missing(oldpassword) or _is_missing(newpassword):
             raise ValidationError("Missing password.")
         if len(newpassword) < MIN_PASSWORD_LENGTH:
             raise ValidationError("Password too short.")
@@ -100,7 +118,7 @@ class AuthUserService(AuthUserAPI):
         self.user_repo.update_password(email, security.hash_password(newpassword))
 
     def get_user_data_by_token(self, token: str) -> Any:
-        if not token:
+        if _is_missing(token):
             raise InvalidTokenError()
         email = self.token_repo.get_email_by_token(token)
         if not email:
@@ -111,11 +129,11 @@ class AuthUserService(AuthUserAPI):
         return models.user_public_dict(user)
 
     def get_user_data_by_email(self, token: str, email: str) -> Any:
-        if not token:
+        if _is_missing(token):
             raise InvalidTokenError()
         if not self.token_repo.get_email_by_token(token):
             raise InvalidTokenError()
-        if not email:
+        if _is_missing(email):
             raise ValidationError("Missing email.")
         user = self.user_repo.get_user_by_email(email)
         if not user:

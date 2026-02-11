@@ -39,7 +39,7 @@ def handle_use_case_call(func, *args, header_builder=None, **kwargs):
     except NotImplementedError as exc:
         return json_response(False, str(exc), None, status=501)
     except DomainError as exc:
-        return json_response(False, error_message(exc), None, status=400)
+        return json_response(False, error_message(exc), None, status=200)
     except Exception as exc:  # pragma: no cover - generic safety net
         return json_response(False, f"Unexpected error: {exc}", None, status=500)
 

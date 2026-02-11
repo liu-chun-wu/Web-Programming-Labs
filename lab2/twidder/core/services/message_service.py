@@ -13,6 +13,15 @@ from twidder.core.outbound_ports import MessageRepoPort, TokenRepoPort, UserRepo
 from twidder.core.errors import InvalidTokenError, ValidationError, UserNotFoundError #for the validations
 
 
+def _is_missing(value: Any) -> bool:
+    if value is None:
+        return True
+    text = str(value).strip()
+    if text == "":
+        return True
+    return text.lower() in {"none", "null"}
+
+
 class MessageService(MessageAPI):
     def __init__(
         self,
@@ -27,11 +36,15 @@ class MessageService(MessageAPI):
     def post_message(self, token: str, message: str, email: str) -> None: 
         #This is the part when the guard checks for the token ,
         # destiny of the message and who is sending it 
+        if _is_missing(token):
+            raise InvalidTokenError()
         sender_email = self.token_repo.get_email_by_token(token) #ask for the owner of the token
         if not sender_email:
             raise InvalidTokenError()
-        if not message:
+        if _is_missing(message):
             raise ValidationError("Message cannot be empty.") #no empty messages allow
+        if _is_missing(email):
+            raise ValidationError("Missing email.")
         if not self.user_repo.get_user_by_email(email):#no ghost users 
             raise UserNotFoundError()
         self.message_repo.insert_message(sender_email, email, message)#everything correct -> we deliver the message
@@ -39,6 +52,8 @@ class MessageService(MessageAPI):
 
     def get_user_messages_by_token(self, token: str) -> List[Any]: 
         #This is the part when the user wants to check his own messages 
+        if _is_missing(token):
+            raise InvalidTokenError()
         email = self.token_repo.get_email_by_token(token)
         if not email: #No token no entry
             raise InvalidTokenError()
@@ -47,9 +62,13 @@ class MessageService(MessageAPI):
     def get_user_messages_by_email(self, token: str, email: str) -> List[Any]:
         #This is the part when we get sure that user A can see the wall from user B 
 
+        if _is_missing(token):
+            raise InvalidTokenError()
         if not self.token_repo.get_email_by_token(token): #Verify the token
             raise InvalidTokenError()
       
+        if _is_missing(email):
+            raise ValidationError("Missing email.")
         if not self.user_repo.get_user_by_email(email): #Verify that User B is real
             raise UserNotFoundError()
         return self.message_repo.get_messages_for_user(email) #Search User B messages 
