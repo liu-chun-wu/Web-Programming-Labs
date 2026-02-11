@@ -42,6 +42,9 @@ class SQLiteRepo(UserRepoPort, TokenRepoPort, MessageRepoPort):
         row = dbh.find_user_by_email(email, db_path=self.db_path)
         return self._row_to_user(row) if row else None
 
+    def update_password(self, email: str, password_hash: str) -> None:
+        dbh.update_user_password(email, password_hash, db_path=self.db_path)
+
     # TokenRepoPort
     def store_token(self, token: str, email: str) -> None:
         dbh.store_token(token, email, db_path=self.db_path)

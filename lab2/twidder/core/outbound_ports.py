@@ -14,6 +14,10 @@ class UserRepoPort(ABC):
     def get_user_by_email(self, email: str) -> Optional[Any]:
         raise NotImplementedError
 
+    @abstractmethod
+    def update_password(self, email: str, password_hash: str) -> None:
+        raise NotImplementedError
+
 
 class TokenRepoPort(ABC):
     @abstractmethod

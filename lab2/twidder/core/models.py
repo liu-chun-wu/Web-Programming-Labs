@@ -36,3 +36,11 @@ def user_public_dict(user: User) -> dict:
         "city": user.city,
         "country": user.country,
     }
+
+
+def message_public_dict(message: Message) -> dict:
+    """Return a public representation of a message."""
+    return {
+        "from": message.from_email,
+        "message": message.content,
+    }
