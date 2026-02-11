@@ -14,6 +14,7 @@ from twidder.core.services.auth_user_service import AuthUserService, MIN_PASSWOR
 
 
 class _FakeUserRepo(UserRepoPort):
+
     def __init__(self, users=None):
         self._users = {user.email: user for user in (users or [])}
         self.updated_passwords = []
@@ -33,6 +34,7 @@ class _FakeUserRepo(UserRepoPort):
 
 
 class _FakeTokenRepo(TokenRepoPort):
+
     def __init__(self, token_map=None):
         self._token_map = dict(token_map or {})
         self.stored = []
@@ -51,6 +53,7 @@ class _FakeTokenRepo(TokenRepoPort):
 
 
 class AuthUserServiceTests(unittest.TestCase):
+
     def setUp(self):
         self.user = models.User(
             email="alice@example.com",
@@ -62,8 +65,10 @@ class AuthUserServiceTests(unittest.TestCase):
             country="Sweden",
         )
         self.user_repo = _FakeUserRepo(users=[self.user])
-        self.token_repo = _FakeTokenRepo(token_map={"token-alice": self.user.email})
-        self.service = AuthUserService(user_repo=self.user_repo, token_repo=self.token_repo)
+        self.token_repo = _FakeTokenRepo(
+            token_map={"token-alice": self.user.email})
+        self.service = AuthUserService(user_repo=self.user_repo,
+                                       token_repo=self.token_repo)
 
     def test_sign_in_success(self):
         token = self.service.sign_in("alice@example.com", "password123")
@@ -88,7 +93,8 @@ class AuthUserServiceTests(unittest.TestCase):
             "Linkoping",
             "Sweden",
         )
-        self.assertIsNotNone(self.user_repo.get_user_by_email("bob@example.com"))
+        self.assertIsNotNone(
+            self.user_repo.get_user_by_email("bob@example.com"))
 
     def test_sign_up_user_exists(self):
         with self.assertRaises(UserExistsError):
@@ -124,7 +130,8 @@ class AuthUserServiceTests(unittest.TestCase):
 
     def test_change_password_invalid_token(self):
         with self.assertRaises(InvalidTokenError):
-            self.service.change_password("bad-token", "password123", "newpassword")
+            self.service.change_password("bad-token", "password123",
+                                         "newpassword")
 
     def test_change_password_invalid_old_password(self):
         with self.assertRaises(InvalidCredentialsError):
@@ -136,10 +143,13 @@ class AuthUserServiceTests(unittest.TestCase):
 
     def test_change_password_success(self):
         new_password = "newpassword"
-        self.service.change_password("token-alice", "password123", new_password)
+        self.service.change_password("token-alice", "password123",
+                                     new_password)
         updated_user = self.user_repo.get_user_by_email("alice@example.com")
         self.assertIsNotNone(updated_user)
-        self.assertTrue(security.check_password(updated_user.password_hash, new_password))
+        self.assertTrue(
+            security.check_password(updated_user.password_hash, new_password)  # type: ignore[union-attr]
+        )
 
     def test_get_user_data_by_token_invalid(self):
         with self.assertRaises(InvalidTokenError):
@@ -152,7 +162,8 @@ class AuthUserServiceTests(unittest.TestCase):
 
     def test_get_user_data_by_email_invalid_token(self):
         with self.assertRaises(InvalidTokenError):
-            self.service.get_user_data_by_email("bad-token", "alice@example.com")
+            self.service.get_user_data_by_email("bad-token",
+                                                "alice@example.com")
 
     def test_get_user_data_by_email_missing_email(self):
         with self.assertRaises(ValidationError):
@@ -160,10 +171,12 @@ class AuthUserServiceTests(unittest.TestCase):
 
     def test_get_user_data_by_email_user_not_found(self):
         with self.assertRaises(UserNotFoundError):
-            self.service.get_user_data_by_email("token-alice", "ghost@example.com")
+            self.service.get_user_data_by_email("token-alice",
+                                                "ghost@example.com")
 
     def test_get_user_data_by_email_success(self):
-        data = self.service.get_user_data_by_email("token-alice", "alice@example.com")
+        data = self.service.get_user_data_by_email("token-alice",
+                                                   "alice@example.com")
         self.assertEqual(data["email"], "alice@example.com")
 
 
