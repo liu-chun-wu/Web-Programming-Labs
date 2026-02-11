@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS messages (
   to_email TEXT NOT NULL,
   content TEXT NOT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP, -- hour
-  FOREIGN KEY (from_email) REFERENCES users(email), --for avoiding messages that don't have real user
-  FOREIGN KEY (to_email) REFERENCES users(email)
+  FOREIGN KEY (from_email) REFERENCES users(email) ON DELETE CASCADE, --for avoiding messages that don't have real user
+  FOREIGN KEY (to_email) REFERENCES users(email) ON DELETE CASCADE
 );
+
+CREATE INDEX IF NOT EXISTS idx_messages_to_email ON messages(to_email);
+CREATE INDEX IF NOT EXISTS idx_tokens_email ON tokens(email);

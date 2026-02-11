@@ -48,63 +48,67 @@ def fetch_all(query: str, params: Iterable[Any] = (), db_path: str = DB_PATH):
 
 
 def create_user(user: Any, db_path: str = DB_PATH) -> None:
-    query = f"""
+    query = """
     INSERT INTO users (email, password_hash, firstname, familyname, gender, city, country)
-    VALUES (
-        '{user.email}', 
-        '{user.password_hash}', 
-        '{user.firstname}', 
-        '{user.familyname}', 
-        '{user.gender}', 
-        '{user.city}', 
-        '{user.country}'
-    )
+    VALUES (?, ?, ?, ?, ?, ?, ?)
     """
-    
-    # we send the execute function to write the data 
-    execute(query, db_path=db_path)
+
+    # we send the execute function to write the data
+    execute(
+        query,
+        (
+            user.email,
+            user.password_hash,
+            user.firstname,
+            user.familyname,
+            user.gender,
+            user.city,
+            user.country,
+        ),
+        db_path=db_path,
+    )
 
 def find_user_by_email(email: str, db_path: str = DB_PATH) -> Optional[sqlite3.Row]:
-    query = f"SELECT * FROM users WHERE email = '{email}'"
-    return fetch_one(query, db_path=db_path) #we only want the mail 
+    query = "SELECT * FROM users WHERE email = ?"
+    return fetch_one(query, (email,), db_path=db_path) #we only want the mail
 
 
 def update_user_password(email: str, password_hash: str, db_path: str = DB_PATH) -> None:
-    query = f"""
+    query = """
     UPDATE users 
-    SET password_hash = '{password_hash}' 
-    WHERE email = '{email}' 
+    SET password_hash = ? 
+    WHERE email = ? 
     """
     #the Where email is for finding easily the user 
     # we complete the change 
-    execute(query, db_path=db_path)
+    execute(query, (password_hash, email), db_path=db_path)
 
 
 def store_token(token: str, email: str, db_path: str = DB_PATH) -> None:
-    query = f"INSERT INTO tokens (token, email) VALUES ('{token}', '{email}')"
-    execute(query, db_path=db_path)
+    query = "INSERT INTO tokens (token, email) VALUES (?, ?)"
+    execute(query, (token, email), db_path=db_path)
 
 
 def delete_token(token: str, db_path: str = DB_PATH) -> None:
-    query = f"DELETE FROM tokens WHERE token = '{token}'" #obviously we only delete the token we are interested in 
-    
-    execute(query, db_path=db_path)
+    query = "DELETE FROM tokens WHERE token = ?" #obviously we only delete the token we are interested in 
+
+    execute(query, (token,), db_path=db_path)
 
 
 def get_email_by_token(token: str, db_path: str = DB_PATH) -> Optional[str]:
-    query = f"SELECT email FROM tokens WHERE token = '{token}'"
-    result = fetch_one(query, db_path=db_path)
+    query = "SELECT email FROM tokens WHERE token = ?"
+    result = fetch_one(query, (token,), db_path=db_path)
     return result["email"] if result else None
 
 
 def insert_message(from_email: str, to_email: str, content: str, db_path: str = DB_PATH) -> None:
-    query = f"""
+    query = """
     INSERT INTO messages (from_email, to_email, content) 
-    VALUES ('{from_email}', '{to_email}', '{content}')
+    VALUES (?, ?, ?)
     """
-    execute(query, db_path=db_path)
+    execute(query, (from_email, to_email, content), db_path=db_path)
 
 
 def get_messages_for_user(email: str, db_path: str = DB_PATH):
-    query = f"SELECT * FROM messages WHERE to_email = '{email}' ORDER BY id DESC" #we get the messages in order 
-    return fetch_all(query, db_path=db_path)
+    query = "SELECT * FROM messages WHERE to_email = ? ORDER BY id DESC" #we get the messages in order 
+    return fetch_all(query, (email,), db_path=db_path)

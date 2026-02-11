@@ -6,7 +6,7 @@ import sqlite3
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 import database_helper
 # We define a separate database name for testing
-TEST_DB_PATH = "database.db"
+TEST_DB_PATH = "test_database.db"
 
 
 # 1. THE MOCK OBJECT
@@ -32,24 +32,12 @@ class TestDatabaseHelper(unittest.TestCase):
         if os.path.exists(TEST_DB_PATH):
             os.remove(TEST_DB_PATH)
 
-        # Create the tables in the TEST database (mimicking your schema.sql)
+        # Create the tables in the TEST database using schema.sql
+        schema_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                                   "schema.sql")
         with sqlite3.connect(TEST_DB_PATH) as conn:
-            conn.execute("""
-                CREATE TABLE users (
-                    email TEXT PRIMARY KEY, 
-                    password_hash TEXT, 
-                    firstname TEXT, 
-                    familyname TEXT, 
-                    gender TEXT, 
-                    city TEXT, 
-                    country TEXT
-                )
-            """)
-            conn.execute(
-                "CREATE TABLE tokens (token TEXT PRIMARY KEY, email TEXT)")
-            conn.execute(
-                "CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, from_email TEXT, to_email TEXT, content TEXT)"
-            )
+            with open(schema_path, "r", encoding="utf-8") as schema_file:
+                conn.executescript(schema_file.read())
 
     # 3. TEARDOWN (Runs AFTER every single test)
     def tearDown(self):
