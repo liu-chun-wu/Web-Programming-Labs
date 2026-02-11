@@ -12,26 +12,50 @@ class SQLiteRepo(UserRepoPort, TokenRepoPort, MessageRepoPort):
     def __init__(self, db_path: str) -> None:
         self.db_path = db_path
 
+    @staticmethod
+    def _row_to_user(row) -> models.User:
+        return models.User(
+            email=row["email"],
+            password_hash=row["password_hash"],
+            firstname=row["firstname"],
+            familyname=row["familyname"],
+            gender=row["gender"],
+            city=row["city"],
+            country=row["country"],
+        )
+
+    @staticmethod
+    def _row_to_message(row) -> models.Message:
+        return models.Message(
+            id=row["id"],
+            from_email=row["from_email"],
+            to_email=row["to_email"],
+            content=row["content"],
+            created_at=row["created_at"],
+        )
+
     # UserRepoPort
     def create_user(self, user: Any) -> None:
-        raise NotImplementedError("create_user not implemented yet.")
+        dbh.create_user(user, db_path=self.db_path)
 
     def get_user_by_email(self, email: str) -> Optional[Any]:
-        raise NotImplementedError("get_user_by_email not implemented yet.")
+        row = dbh.find_user_by_email(email, db_path=self.db_path)
+        return self._row_to_user(row) if row else None
 
     # TokenRepoPort
     def store_token(self, token: str, email: str) -> None:
-        raise NotImplementedError("store_token not implemented yet.")
+        dbh.store_token(token, email, db_path=self.db_path)
 
     def delete_token(self, token: str) -> None:
-        raise NotImplementedError("delete_token not implemented yet.")
+        dbh.delete_token(token, db_path=self.db_path)
 
     def get_email_by_token(self, token: str) -> Optional[str]:
-        raise NotImplementedError("get_email_by_token not implemented yet.")
+        return dbh.get_email_by_token(token, db_path=self.db_path)
 
     # MessageRepoPort
     def insert_message(self, from_email: str, to_email: str, content: str) -> None:
-        raise NotImplementedError("insert_message not implemented yet.")
+        dbh.insert_message(from_email, to_email, content, db_path=self.db_path)
 
     def get_messages_for_user(self, email: str) -> List[Any]:
-        raise NotImplementedError("get_messages_for_user not implemented yet.")
+        rows = dbh.get_messages_for_user(email, db_path=self.db_path)
+        return [self._row_to_message(row) for row in rows]

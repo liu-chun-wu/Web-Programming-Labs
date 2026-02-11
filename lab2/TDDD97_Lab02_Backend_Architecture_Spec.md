@@ -266,6 +266,7 @@ Every API returns JSON:
 ### 8.2 Token transport rule
 - Token is provided via HTTP header:
   - `Authorization: <token>`
+- On successful `sign_in`, the server also returns the token in the `Authorization` response header, in addition to the JSON `data` field.
 
 ### 8.3 Recommended endpoint mapping (REST-friendly)
 (You can keep your original lab naming, but these map cleanly.)
@@ -371,4 +372,3 @@ __pycache__/
 - Explain why ports are defined in core: stable contracts, adapters are replaceable.
 - Explain why inbound ports are split (AuthUserAPI vs MessageAPI): avoids fat interface, matches feature boundaries.
 - Explain how you would test the core: inject fake repos into services without needing a real DB.
-

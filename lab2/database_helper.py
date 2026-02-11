@@ -40,3 +40,36 @@ def fetch_all(query: str, params: Iterable[Any] = (), db_path: str = DB_PATH):
         conn.row_factory = sqlite3.Row
         cur = conn.execute(query, tuple(params))
         return cur.fetchall()
+
+
+# SQL-only CRUD helpers (stubs). Implement with explicit SQL as needed.
+def create_user(user: Any, db_path: str = DB_PATH) -> None:
+    raise NotImplementedError("create_user not implemented yet.")
+
+
+def find_user_by_email(email: str, db_path: str = DB_PATH) -> Optional[sqlite3.Row]:
+    raise NotImplementedError("find_user_by_email not implemented yet.")
+
+
+def update_user_password(email: str, password_hash: str, db_path: str = DB_PATH) -> None:
+    raise NotImplementedError("update_user_password not implemented yet.")
+
+
+def store_token(token: str, email: str, db_path: str = DB_PATH) -> None:
+    raise NotImplementedError("store_token not implemented yet.")
+
+
+def delete_token(token: str, db_path: str = DB_PATH) -> None:
+    raise NotImplementedError("delete_token not implemented yet.")
+
+
+def get_email_by_token(token: str, db_path: str = DB_PATH) -> Optional[str]:
+    raise NotImplementedError("get_email_by_token not implemented yet.")
+
+
+def insert_message(from_email: str, to_email: str, content: str, db_path: str = DB_PATH) -> None:
+    raise NotImplementedError("insert_message not implemented yet.")
+
+
+def get_messages_for_user(email: str, db_path: str = DB_PATH):
+    raise NotImplementedError("get_messages_for_user not implemented yet.")

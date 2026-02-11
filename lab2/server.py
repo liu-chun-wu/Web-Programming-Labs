@@ -18,14 +18,24 @@ auth_service = AuthUserService(user_repo=repo, token_repo=repo)
 message_service = MessageService(user_repo=repo, token_repo=repo, message_repo=repo)
 
 
-def json_response(success: bool, message: str, data: Any = None, status: int = 200):
-    return jsonify({"success": success, "message": message, "data": data}), status
+def json_response(
+    success: bool,
+    message: str,
+    data: Any = None,
+    status: int = 200,
+    headers: dict | None = None,
+):
+    response = jsonify({"success": success, "message": message, "data": data})
+    if headers:
+        response.headers.update(headers)
+    return response, status
 
 
-def handle_use_case_call(func, *args, **kwargs):
+def handle_use_case_call(func, *args, header_builder=None, **kwargs):
     try:
         result = func(*args, **kwargs)
-        return json_response(True, "OK", result)
+        headers = header_builder(result) if header_builder else None
+        return json_response(True, "OK", result, headers=headers)
     except NotImplementedError as exc:
         return json_response(False, str(exc), None, status=501)
     except DomainError as exc:
@@ -43,7 +53,12 @@ def sign_in():
     body = request.get_json(force=True, silent=True) or {}
     username = body.get("username")
     password = body.get("password")
-    return handle_use_case_call(auth_service.sign_in, username, password)
+    return handle_use_case_call(
+        auth_service.sign_in,
+        username,
+        password,
+        header_builder=lambda token: {"Authorization": token},
+    )
 
 
 @app.route("/sign_up", methods=["POST"])
