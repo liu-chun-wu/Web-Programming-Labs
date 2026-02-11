@@ -36,6 +36,11 @@ flowchart LR
   %% Core (Application + Domain)
   %% ---------------------------
   subgraph CORE["Core Application"]
+    %% Core boundary on the outbound side (same side as DB)
+    subgraph OUTBOUND_BOUNDARY["Outbound Ports"]
+      OUTPORTS["core/outbound_ports.py<br/>Outbound Ports Interfaces<br/>- UserRepoPort<br/>- TokenRepoPort<br/>- MessageRepoPort"]
+    end
+
     %% Core boundary on the inbound side
     subgraph INBOUND_BOUNDARY["Inbound Ports"]
       AUTHAPI["core/inbound_ports.py<br/>AuthUserAPI<br/>- sign_in sign_out<br/>- sign_up change_password<br/>- get_user_data_by_token by_email"]
@@ -52,10 +57,7 @@ flowchart LR
     SEC["core/security.py<br/>hash verify password<br/>generate token"]
     ERR["core/errors.py<br/>Domain errors and mapping"]
 
-    %% Core boundary on the outbound side (same side as DB)
-    subgraph OUTBOUND_BOUNDARY["Outbound Ports"]
-      OUTPORTS["core/outbound_ports.py<br/>Outbound Ports Interfaces<br/>- UserRepoPort<br/>- TokenRepoPort<br/>- MessageRepoPort"]
-    end
+
   end
 
 
