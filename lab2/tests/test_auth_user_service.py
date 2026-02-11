@@ -55,6 +55,8 @@ class _FakeTokenRepo(TokenRepoPort):
 class AuthUserServiceTests(unittest.TestCase):
 
     def setUp(self):
+        # Trace which unit test is running for easier debugging.
+        print(f"[AuthUserServiceTests] {self._testMethodName}")
         self.user = models.User(
             email="alice@example.com",
             password_hash=security.hash_password("password123"),

@@ -50,6 +50,8 @@ class _FakeMessageRepo(MessageRepoPort):
 
 class MessageServiceTests(unittest.TestCase):
     def setUp(self):
+        # Trace which unit test is running for easier debugging.
+        print(f"[MessageServiceTests] {self._testMethodName}")
         self.user_repo = _FakeUserRepo(users=["alice@example.com", "bob@example.com"])
         self.token_repo = _FakeTokenRepo(token_map={"token-alice": "alice@example.com"})
         self.message_repo = _FakeMessageRepo()

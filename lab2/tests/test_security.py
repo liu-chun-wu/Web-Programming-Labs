@@ -4,6 +4,10 @@ from twidder.core import security
 
 
 class SecurityTests(unittest.TestCase):
+    def setUp(self):
+        # Trace which unit test is running for easier debugging.
+        print(f"[SecurityTests] {self._testMethodName}")
+
     def test_hash_and_check_password(self):
         password = "s3cr3t!"
         pwhash = security.hash_password(password)

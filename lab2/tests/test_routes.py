@@ -60,6 +60,8 @@ class _FakeMessageService:
 class RouteTests(unittest.TestCase):
 
     def setUp(self):
+        # Trace which unit test is running for easier debugging.
+        print(f"[RouteTests] {self._testMethodName}")
         self.client = server.app.test_client()
         self.orig_auth = server.auth_service
         self.orig_message = server.message_service
