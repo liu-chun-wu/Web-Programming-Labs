@@ -9,11 +9,13 @@ import database_helper as dbh
 
 
 class SQLiteRepo(UserRepoPort, TokenRepoPort, MessageRepoPort):
+
     def __init__(self, db_path: str) -> None:
         self.db_path = db_path
 
     @staticmethod
     def _row_to_user(row) -> models.User:
+        #  It transfers a database row (sqlite3.Row) into a Python object (User or Message).
         return models.User(
             email=row["email"],
             password_hash=row["password_hash"],
@@ -26,6 +28,7 @@ class SQLiteRepo(UserRepoPort, TokenRepoPort, MessageRepoPort):
 
     @staticmethod
     def _row_to_message(row) -> models.Message:
+        #  It transfers a database row (sqlite3.Row) into a Python object (User or Message).
         return models.Message(
             id=row["id"],
             from_email=row["from_email"],
@@ -56,7 +59,8 @@ class SQLiteRepo(UserRepoPort, TokenRepoPort, MessageRepoPort):
         return dbh.get_email_by_token(token, db_path=self.db_path)
 
     # MessageRepoPort
-    def insert_message(self, from_email: str, to_email: str, content: str) -> None:
+    def insert_message(self, from_email: str, to_email: str,
+                       content: str) -> None:
         dbh.insert_message(from_email, to_email, content, db_path=self.db_path)
 
     def get_messages_for_user(self, email: str) -> List[Any]:

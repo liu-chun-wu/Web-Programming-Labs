@@ -8,6 +8,7 @@ from typing import Optional
 
 @dataclass
 class User:
+    # Stores user profile data plus hashed password (never return hash to client).
     email: str
     password_hash: str
     firstname: str
@@ -19,6 +20,7 @@ class User:
 
 @dataclass
 class Message:
+    # Represents a single wall post between users.
     id: Optional[int]
     from_email: str
     to_email: str
@@ -27,7 +29,7 @@ class Message:
 
 
 def user_public_dict(user: User) -> dict:
-    """Return a safe, public representation of a user."""
+    """Return a safe, public representation of a user (no password hash)."""
     return {
         "email": user.email,
         "firstname": user.firstname,
@@ -39,8 +41,10 @@ def user_public_dict(user: User) -> dict:
 
 
 def message_public_dict(message: Message) -> dict:
-    """Return a public representation of a message."""
+    """Return a public representation of a message for API responses."""
     return {
         "from": message.from_email,
+        "to": message.to_email,
         "message": message.content,
+        "created_at": message.created_at.isoformat(),
     }
