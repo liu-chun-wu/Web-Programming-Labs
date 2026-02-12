@@ -49,10 +49,10 @@ class AuthUserService(AuthUserAPI):
 
         user = self.user_repo.get_user_by_email(username)
         if not user:
-            raise InvalidCredentialsError()
+            raise InvalidCredentialsError("Invalid username or password.")
 
         if not security.check_password(user.password_hash, password):
-            raise InvalidCredentialsError()
+            raise InvalidCredentialsError("Invalid username or password.")
 
         token = security.generate_token()
         self.token_repo.store_token(token, username)
@@ -78,7 +78,7 @@ class AuthUserService(AuthUserAPI):
             raise ValidationError("Invalid email.")
 
         if self.user_repo.get_user_by_email(email):
-            raise UserExistsError()
+            raise UserExistsError("User already exists.")
 
         user = models.User(
             email=email,
@@ -93,17 +93,17 @@ class AuthUserService(AuthUserAPI):
 
     def sign_out(self, token: str) -> None:
         if _is_missing(token):
-            raise InvalidTokenError()
+            raise InvalidTokenError("Invalid token.")
         if not self.token_repo.get_email_by_token(token):
-            raise InvalidTokenError()
+            raise InvalidTokenError("Invalid token.")
         self.token_repo.delete_token(token)
 
     def change_password(self, token: str, oldpassword: str, newpassword: str) -> None:
         if _is_missing(token):
-            raise InvalidTokenError()
+            raise InvalidTokenError("Invalid token.")
         email = self.token_repo.get_email_by_token(token)
         if not email:
-            raise InvalidTokenError()
+            raise InvalidTokenError("Invalid token.")
         if _is_missing(oldpassword) or _is_missing(newpassword):
             raise ValidationError("Missing password.")
         if len(newpassword) < MIN_PASSWORD_LENGTH:
@@ -111,31 +111,31 @@ class AuthUserService(AuthUserAPI):
 
         user = self.user_repo.get_user_by_email(email)
         if not user:
-            raise UserNotFoundError()
+            raise UserNotFoundError("User not found.")
         if not security.check_password(user.password_hash, oldpassword):
-            raise InvalidCredentialsError()
+            raise InvalidCredentialsError("Invalid username or password.")
 
         self.user_repo.update_password(email, security.hash_password(newpassword))
 
     def get_user_data_by_token(self, token: str) -> Any:
         if _is_missing(token):
-            raise InvalidTokenError()
+            raise InvalidTokenError("Invalid token.")
         email = self.token_repo.get_email_by_token(token)
         if not email:
-            raise InvalidTokenError()
+            raise InvalidTokenError("Invalid token.")
         user = self.user_repo.get_user_by_email(email)
         if not user:
-            raise UserNotFoundError()
+            raise UserNotFoundError("User not found.")
         return models.user_public_dict(user)
 
     def get_user_data_by_email(self, token: str, email: str) -> Any:
         if _is_missing(token):
-            raise InvalidTokenError()
+            raise InvalidTokenError("Invalid token.")
         if not self.token_repo.get_email_by_token(token):
-            raise InvalidTokenError()
+            raise InvalidTokenError("Invalid token.")
         if _is_missing(email):
             raise ValidationError("Missing email.")
         user = self.user_repo.get_user_by_email(email)
         if not user:
-            raise UserNotFoundError()
+            raise UserNotFoundError("User not found.")
         return models.user_public_dict(user)

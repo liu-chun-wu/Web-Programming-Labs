@@ -49,4 +49,6 @@ ERROR_MESSAGES: Dict[Type[DomainError], str] = {
 
 def error_message(exc: DomainError) -> str:
     """Map a domain error to a human-readable message."""
-    return ERROR_MESSAGES.get(type(exc), str(exc) or "An error occurred.")
+    if str(exc):
+        return str(exc)
+    return ERROR_MESSAGES.get(type(exc), "An error occurred.")
