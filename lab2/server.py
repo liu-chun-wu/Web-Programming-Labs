@@ -3,21 +3,24 @@ from __future__ import annotations
 
 from typing import Any, Tuple
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request #for sending data as JSON formaat 
 
+#We use al the functions defined on the core . 
 from twidder.adapters.sqlite_repo import SQLiteRepo
 from twidder.core.errors import DomainError, error_message
 from twidder.core.services.auth_user_service import AuthUserService
 from twidder.core.services.message_service import MessageService
 
+#Create the connection with flask 
 app = Flask(__name__)
 
-# Composition root
+# Composition root. This is where actually everything connects . It we 
+# would like to change the Database  it is only necessary to change this parte  
 repo = SQLiteRepo(db_path="database.db")
 auth_service = AuthUserService(user_repo=repo, token_repo=repo)
 message_service = MessageService(user_repo=repo, token_repo=repo, message_repo=repo)
 
-
+#for getting answers more easy and clear in json
 def json_response(
     success: bool,
     message: str,
@@ -30,7 +33,7 @@ def json_response(
         response.headers.update(headers)
     return response, status
 
-
+#we manage all errors with this function , so we don't need to write try everytime
 def handle_use_case_call(func, *args, header_builder=None, **kwargs):
     try:
         result = func(*args, **kwargs)
