@@ -268,18 +268,17 @@ Every API returns JSON:
   - `Authorization: <token>`
 - On successful `sign_in`, the server also returns the token in the `Authorization` response header, in addition to the JSON `data` field.
 
-### 8.3 Recommended endpoint mapping (REST-friendly)
-(You can keep your original lab naming, but these map cleanly.)
+### 8.3 Route mapping used in this codebase
 
 - `POST /sign_in` → sign_in
 - `POST /sign_up` → sign_up
-- `POST /sign_out` → sign_out
+- `DELETE /sign_out` → sign_out
 - `PUT /change_password` → change_password
-- `GET /user` → get_user_data_by_token
-- `GET /user/<email>` → get_user_data_by_email
-- `GET /messages` → get_user_messages_by_token
-- `GET /messages/<email>` → get_user_messages_by_email
-- `POST /messages` → post_message
+- `GET /get_user_data_by_token` → get_user_data_by_token
+- `GET /get_user_data_by_email/<email>` → get_user_data_by_email
+- `GET /get_user_messages_by_token` → get_user_messages_by_token
+- `GET /get_user_messages_by_email/<email>` → get_user_messages_by_email
+- `POST /post_message` → post_message
 
 ### 8.4 Use-case behaviors (what must be supported)
 
@@ -323,10 +322,10 @@ Every API returns JSON:
 
 ## 9. Data Model (Suggested SQLite tables)
 
-You can implement any reasonable schema, but this structure is easy to defend:
+The current `schema.sql` uses the following tables/columns:
 
 - `users(email PK, password_hash, firstname, familyname, gender, city, country)`
-- `tokens(token PK, email FK, created_at)`
+- `tokens(token PK, email FK)`
 - `messages(id PK, from_email, to_email, content, created_at)`
 
 ---
