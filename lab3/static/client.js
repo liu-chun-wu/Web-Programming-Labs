@@ -1,92 +1,58 @@
-/*
- * Twidder - Lab 01 (TDDD97/732A56)
- * client.js
- *
- * This file is intentionally organized by the lab steps.
- * Each section starts with a "Step X" banner comment (Style A).
- *
- * NOTE: This implementation keeps the current approach of inline HTML handlers
- * (e.g., onsubmit="return validateSignIn(event)") as requested.
- */
-
 /* =========================================================
- * Step 2: View rendering (display Welcome vs Profile)
+ * Twidder Client (Refactored)
+ * - Goal: keep UI logic clean, isolate server calls in `api`
+ * - Current backend: serverstub (sync)
+ * - Lab3 migration: replace api.* internals with XHR (async)
  * ========================================================= */
-function displayView(viewId) {
-    const viewScript = document.getElementById(viewId);
-    const container = document.getElementById("view-container");
 
-    if (!viewScript) throw new Error(`View not found: ${viewId}`);
-    if (!container) throw new Error('Missing <div id="view-container"> in <body>.');
-
-    // Insert the selected view's HTML into the single-page container.
-    container.innerHTML = viewScript.innerHTML;
-}
-
-/* =========================================================
- * Step 5: Token storage (HTML5 Web Storage)
- * ========================================================= */
+/* -----------------------------
+ * 0) Constants & Token Storage
+ * ----------------------------- */
 const TOKEN_STORAGE_KEY = "twidder_token";
+const MIN_PASSWORD_LENGTH = 4;
 
 function getStoredToken() {
     return localStorage.getItem(TOKEN_STORAGE_KEY);
 }
-
 function storeToken(token) {
     localStorage.setItem(TOKEN_STORAGE_KEY, token);
 }
-
 function clearStoredToken() {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
-/* =========================================================
- * Step 3: Client-side validation helpers
- * ========================================================= */
-const MIN_PASSWORD_LENGTH = 4; // X = 4 (as requested)
+/* -----------------------------
+ * 1) View Rendering (SPA)
+ * ----------------------------- */
+function displayView(viewId) {
+    const viewScript = document.getElementById(viewId);
+    const container = document.getElementById("view-container");
+    if (!viewScript) throw new Error(`View not found: ${viewId}`);
+    if (!container) throw new Error('Missing <div id="view-container"> in <body>.');
+    container.innerHTML = viewScript.innerHTML;
+}
 
+/* -----------------------------
+ * 2) UI Helpers (feedback, field errors, safe DOM)
+ * ----------------------------- */
 function setFeedback(feedbackId, message) {
     const el = document.getElementById(feedbackId);
     if (el) el.textContent = message || "";
 }
-
 function clearFieldErrors(form) {
     if (!form) return;
     form.querySelectorAll(".field-error").forEach((n) => n.classList.remove("field-error"));
 }
-
 function markFieldError(field) {
     if (field) field.classList.add("field-error");
 }
 
-/* =========================================================
- * Shared helpers (used across steps)
- * ========================================================= */
-function requireTokenOrRedirect() {
-    const token = getStoredToken();
-    if (!token) {
-        // No session: go back to Welcome
-        displayView("welcomeview");
-        return null;
-    }
-    return token;
-}
-
-function handleAuthFailure(message, feedbackId) {
-    // Reasonable fix: if the token became invalid, reset to Welcome.
-    if (message) setFeedback(feedbackId, message);
-    clearStoredToken();
-    displayView("welcomeview");
-}
-
 /**
- * Safe wall renderer (prevents executing user-provided HTML/JS).
- * Used by both Step 8 (Home wall) and Step 9 (Browse wall).
+ * Render wall messages safely (no HTML injection).
  */
 function renderWall(containerId, messages) {
     const wall = document.getElementById(containerId);
     if (!wall) return;
-
     wall.innerHTML = "";
 
     if (!messages || messages.length === 0) {
@@ -112,78 +78,81 @@ function renderWall(containerId, messages) {
     });
 }
 
-/* =========================================================
- * Step 5: Decide which view to show (Welcome vs Profile)
- * ========================================================= */
-function decideView() {
+/* -----------------------------
+ * 3) Session Guard
+ * ----------------------------- */
+function requireTokenOrRedirect(feedbackId) {
     const token = getStoredToken();
-
     if (!token) {
+        if (feedbackId) setFeedback(feedbackId, "You are signed out. Please sign in again.");
         displayView("welcomeview");
-        return;
+        wireWelcomeHandlers();
+        return null;
     }
+    return token;
+}
 
-    // Profile view
-    displayView("profileview");
-    setupProfileTabs();
-
-    // Step 8: Initialize Home tab content
-    loadHome();
-
-    // Reasonable fix: verify token once to avoid staying in a broken state
-    const check = serverstub.getUserDataByToken(token);
-    if (!check.success) {
-        handleAuthFailure(check.message);
-    }
+function handleAuthFailure(message, feedbackId) {
+    if (feedbackId) setFeedback(feedbackId, message || "Session expired.");
+    clearStoredToken();
+    displayView("welcomeview");
+    wireWelcomeHandlers();
 }
 
 /* =========================================================
- * Step 4: Sign-up mechanism (serverstub.signUp)
- * Also: auto-login + redirect to Profile (as requested)
+ * 4) API Layer (ONLY place that talks to server)
+ *    - NOW: serverstub (sync)
+ *    - LAB3: Replace internals with XHR (async)
  * ========================================================= */
-function performSignUpAndAutoLogin() {
-    const email = document.getElementById("signup-email").value.trim();
-    const password = document.getElementById("signup-password").value;
+const api = {
+    // ---- AUTH ----
+    signIn(username, password) {
+        // Lab1 serverstub expects (email, password) and returns {success, message, data: token}
+        // Lab3 server expects JSON: {username, password} and returns token via response header.
+        return serverstub.signIn(username, password); // TODO: XHR in Lab3
+    },
 
-    const dataObject = {
-        email,
-        password,
-        firstname: document.getElementById("signup-firstname").value.trim(),
-        familyname: document.getElementById("signup-familyname").value.trim(),
-        gender: document.getElementById("signup-gender").value,
-        city: document.getElementById("signup-city").value.trim(),
-        country: document.getElementById("signup-country").value.trim(),
-    };
+    signUp(dataObject) {
+        return serverstub.signUp(dataObject); // TODO: XHR in Lab3
+    },
 
-    const signUpRes = serverstub.signUp(dataObject);
-    if (!signUpRes.success) {
-        setFeedback("signup-feedback", signUpRes.message);
-        markFieldError(document.getElementById("signup-email"));
-        return false;
-    }
+    signOut(token) {
+        return serverstub.signOut(token); // TODO: XHR in Lab3
+    },
 
-    // Step 4 allows direct redirect + login after successful signup.
-    const signInRes = serverstub.signIn(email, password);
-    if (!signInRes.success) {
-        // Rare case: signup succeeded but signin failed (still handle gracefully)
-        setFeedback("signup-feedback", signInRes.message);
-        return false;
-    }
+    // ---- USER DATA ----
+    getUserDataByToken(token) {
+        return serverstub.getUserDataByToken(token); // TODO: XHR in Lab3
+    },
 
-    storeToken(signInRes.data);
+    getUserDataByEmail(token, email) {
+        return serverstub.getUserDataByEmail(token, email); // TODO: XHR in Lab3
+    },
 
-    // Clear form state before switching view.
-    const form = document.getElementById("signup-box");
-    if (form) form.reset();
-    setFeedback("signup-feedback", "");
+    // ---- MESSAGES ----
+    getUserMessagesByToken(token) {
+        return serverstub.getUserMessagesByToken(token); // TODO: XHR in Lab3
+    },
 
-    decideView();
-    return true;
-}
+    getUserMessagesByEmail(token, email) {
+        return serverstub.getUserMessagesByEmail(token, email); // TODO: XHR in Lab3
+    },
+
+    postMessage(token, message, emailOrNull) {
+        return serverstub.postMessage(token, message, emailOrNull); // TODO: XHR in Lab3
+    },
+
+    // ---- ACCOUNT ----
+    changePassword(token, oldPassword, newPassword) {
+        return serverstub.changePassword(token, oldPassword, newPassword); // TODO: XHR in Lab3
+    },
+};
 
 /* =========================================================
- * Step 3 + Step 5: Sign-in mechanism (serverstub.signIn)
+ * 5) Controller Layer (UI event handlers)
  * ========================================================= */
+
+/* ---------- Welcome (sign in / sign up) ---------- */
 function validateSignIn(event) {
     event.preventDefault();
 
@@ -193,7 +162,6 @@ function validateSignIn(event) {
     setFeedback("signin-feedback", "");
     clearFieldErrors(form);
 
-    // Built-in HTML5 checks (type=email, required, etc.)
     if (!form.checkValidity()) {
         form.reportValidity();
         return false;
@@ -208,8 +176,9 @@ function validateSignIn(event) {
         return false;
     }
 
-    const res = serverstub.signIn(email, pwEl.value);
-
+    // NOTE: api.signIn currently uses serverstub synchronously.
+    // LAB3: will become async XHR; then this block becomes callback-based.
+    const res = api.signIn(email, pwEl.value);
     if (!res.success) {
         clearStoredToken();
         setFeedback("signin-feedback", res.message);
@@ -218,18 +187,15 @@ function validateSignIn(event) {
         return false;
     }
 
+    // Lab1: token is in res.data
+    // Lab3: token will be read from response header "Authorization"
     storeToken(res.data);
-
-    // As described in the lab, call the decision logic manually after storing the token.
-    decideView();
+    decideView(); // switch view immediately (Lab1 Step5 requirement)
 
     form.reset();
     return false;
 }
 
-/* =========================================================
- * Step 3 + Step 4: Sign-up validation (password match + length)
- * ========================================================= */
 function validateSignUp(event) {
     event.preventDefault();
 
@@ -261,91 +227,91 @@ function validateSignUp(event) {
         return false;
     }
 
-    performSignUpAndAutoLogin();
+    return performSignUp();
+}
+
+function performSignUp() {
+    const dataObject = {
+        email: document.getElementById("signup-email").value.trim(),
+        password: document.getElementById("signup-password").value,
+        firstname: document.getElementById("signup-firstname").value.trim(),
+        familyname: document.getElementById("signup-familyname").value.trim(),
+        gender: document.getElementById("signup-gender").value,
+        city: document.getElementById("signup-city").value.trim(),
+        country: document.getElementById("signup-country").value.trim(),
+    };
+
+    const signUpRes = api.signUp(dataObject);
+    if (!signUpRes.success) {
+        setFeedback("signup-feedback", signUpRes.message);
+        markFieldError(document.getElementById("signup-email"));
+        return false;
+    }
+
+    document.getElementById("signup-box")?.reset();
+    setFeedback("signup-feedback", "Sign up successful. Please sign in.");
+
     return false;
 }
 
-/* =========================================================
- * Step 6: Tabs (Home / Browse / Account)
- * ========================================================= */
+/* ---------- Profile Tabs ---------- */
+function setupProfileTabs() {
+    const tabsContainer = document.getElementById("profile-tabs");
+    if (!tabsContainer) return;
+
+    document.getElementById("profile-signout-btn")?.addEventListener("click", performSignOut);
+    document.getElementById("home-refresh-btn")?.addEventListener("click", refreshHomeWall);
+
+    tabsContainer.querySelectorAll(".tab").forEach((btn) => {
+        btn.addEventListener("click", () => showProfileTab(btn.dataset.tab));
+    });
+
+    showProfileTab("home");
+}
+
 function showProfileTab(tabName) {
-    const tabs = document.querySelectorAll("#profile-tabs .tab");
-    tabs.forEach((btn) => {
+    document.querySelectorAll("#profile-tabs .tab").forEach((btn) => {
         const active = btn.dataset.tab === tabName;
         btn.classList.toggle("tab--active", active);
         btn.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    const panels = document.querySelectorAll("#profile-panels .tab-panel");
-    panels.forEach((panel) => {
+    document.querySelectorAll("#profile-panels .tab-panel").forEach((panel) => {
         const active = panel.dataset.panel === tabName;
         panel.classList.toggle("tab-panel--active", active);
     });
 }
 
-function setupProfileTabs() {
-    const tabsContainer = document.getElementById("profile-tabs");
-    if (!tabsContainer) return;
-
-    // Account: Sign out button wiring
-    const signOutBtn = document.getElementById("profile-signout-btn");
-    if (signOutBtn) signOutBtn.onclick = performSignOut;
-
-    // Home: Refresh wall button wiring
-    const homeRefreshBtn = document.getElementById("home-refresh-btn");
-    if (homeRefreshBtn) homeRefreshBtn.onclick = refreshHomeWall;
-
-    // Tabs switching
-    const tabs = tabsContainer.querySelectorAll(".tab");
-    tabs.forEach((btn) => {
-        btn.onclick = () => showProfileTab(btn.dataset.tab);
-    });
-
-    // Home selected by default
-    showProfileTab("home");
-}
-
-/* =========================================================
- * Step 8: Home tab (personal info + wall + post + refresh)
- * ========================================================= */
+/* ---------- Home Tab ---------- */
 function loadHome() {
-    const token = requireTokenOrRedirect();
+    const token = requireTokenOrRedirect("home-feedback");
     if (!token) return;
 
-    const userRes = serverstub.getUserDataByToken(token);
+    const userRes = api.getUserDataByToken(token);
     if (!userRes.success) {
         handleAuthFailure(userRes.message, "home-feedback");
         return;
     }
 
     const u = userRes.data;
-
-    // Personal information (excluding password)
-    const emailEl = document.getElementById("home-email");
-    const nameEl = document.getElementById("home-name");
-    const genderEl = document.getElementById("home-gender");
-    const cityEl = document.getElementById("home-city");
-    const countryEl = document.getElementById("home-country");
-
-    if (emailEl) emailEl.textContent = u.email || "";
-    if (nameEl) nameEl.textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
-    if (genderEl) genderEl.textContent = u.gender || "";
-    if (cityEl) cityEl.textContent = u.city || "";
-    if (countryEl) countryEl.textContent = u.country || "";
+    document.getElementById("home-email").textContent = u.email || "";
+    document.getElementById("home-name").textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
+    document.getElementById("home-gender").textContent = u.gender || "";
+    document.getElementById("home-city").textContent = u.city || "";
+    document.getElementById("home-country").textContent = u.country || "";
 
     refreshHomeWall();
 }
 
 function refreshHomeWall() {
-    const token = requireTokenOrRedirect();
+    const token = requireTokenOrRedirect("home-feedback");
     if (!token) return;
 
-    const res = serverstub.getUserMessagesByToken(token);
+    const res = api.getUserMessagesByToken(token);
     if (!res.success) {
         setFeedback("home-feedback", res.message);
         return;
     }
-
     setFeedback("home-feedback", "");
     renderWall("home-wall", res.data);
 }
@@ -353,22 +319,18 @@ function refreshHomeWall() {
 function validatePostMessage(event) {
     event.preventDefault();
 
-    const token = requireTokenOrRedirect();
+    const token = requireTokenOrRedirect("postmessage-feedback");
     if (!token) return false;
-
-    setFeedback("postmessage-feedback", "");
 
     const textarea = document.getElementById("postmessage-content");
     const content = (textarea?.value || "").trim();
 
-    // Lab NOTE: empty messages shall not be allowed.
     if (!content) {
         setFeedback("postmessage-feedback", "Message cannot be empty.");
         return false;
     }
 
-    // Post to your own wall: toEmail = null
-    const res = serverstub.postMessage(token, content, null);
+    const res = api.postMessage(token, content, null);
     if (!res.success) {
         setFeedback("postmessage-feedback", res.message);
         return false;
@@ -377,30 +339,23 @@ function validatePostMessage(event) {
     setFeedback("postmessage-feedback", res.message);
     if (textarea) textarea.value = "";
     refreshHomeWall();
-
     return false;
 }
 
-/* =========================================================
- * Step 9: Browse tab (search other user, view/post/refresh their wall)
- * ========================================================= */
-let browseTargetEmail = null; // preserved while user stays in the SPA
+/* ---------- Browse Tab ---------- */
+let browseTargetEmail = null;
 
 function searchUser() {
-    const token = requireTokenOrRedirect();
+    const token = requireTokenOrRedirect("browse-feedback");
     if (!token) return;
 
-    setFeedback("browse-feedback", "");
-
-    const emailInput = document.getElementById("browse-email");
-    const email = (emailInput?.value || "").trim();
-
+    const email = (document.getElementById("browse-email")?.value || "").trim();
     if (!email) {
         setFeedback("browse-feedback", "Please enter an email address.");
         return;
     }
 
-    const res = serverstub.getUserDataByEmail(token, email);
+    const res = api.getUserDataByEmail(token, email);
     const resultContainer = document.getElementById("browse-result-container");
 
     if (!res.success) {
@@ -411,36 +366,37 @@ function searchUser() {
     }
 
     browseTargetEmail = email;
-
-    // Show user data
     const u = res.data;
-    const nameEl = document.getElementById("browse-name");
-    const cityEl = document.getElementById("browse-city");
-    const countryEl = document.getElementById("browse-country");
-    const genderEl = document.getElementById("browse-gender");
-    const emailEl = document.getElementById("browse-email-display");
-
-    if (nameEl) nameEl.textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
-    if (cityEl) cityEl.textContent = u.city || "";
-    if (countryEl) countryEl.textContent = u.country || "";
-    if (genderEl) genderEl.textContent = u.gender || "";
-    if (emailEl) emailEl.textContent = u.email || "";
+    document.getElementById("browse-name").textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
+    document.getElementById("browse-city").textContent = u.city || "";
+    document.getElementById("browse-country").textContent = u.country || "";
+    document.getElementById("browse-gender").textContent = u.gender || "";
+    document.getElementById("browse-email-display").textContent = u.email || "";
 
     if (resultContainer) resultContainer.style.display = "block";
 
-    // Wire browse buttons to the selected user
-    const postBtn = document.getElementById("browse-post-btn");
-    const refreshBtn = document.getElementById("browse-refresh-btn");
+    document.getElementById("browse-post-btn").onclick = performBrowsePost;
+    document.getElementById("browse-refresh-btn").onclick = refreshBrowseWall;
 
-    if (postBtn) postBtn.onclick = () => performBrowsePost();
-    if (refreshBtn) refreshBtn.onclick = () => refreshBrowseWall();
-
-    // Initial wall load
     refreshBrowseWall();
 }
 
+function refreshBrowseWall() {
+    const token = requireTokenOrRedirect("browse-feedback");
+    if (!token || !browseTargetEmail) return;
+
+    const res = api.getUserMessagesByEmail(token, browseTargetEmail);
+    if (!res.success) {
+        setFeedback("browse-feedback", res.message);
+        return;
+    }
+
+    setFeedback("browse-feedback", "");
+    renderWall("browse-wall", res.data);
+}
+
 function performBrowsePost() {
-    const token = requireTokenOrRedirect();
+    const token = requireTokenOrRedirect("browse-feedback");
     if (!token) return;
 
     if (!browseTargetEmail) {
@@ -450,13 +406,12 @@ function performBrowsePost() {
 
     const textarea = document.getElementById("browse-post-content");
     const content = (textarea?.value || "").trim();
-
     if (!content) {
         setFeedback("browse-feedback", "Message cannot be empty.");
         return;
     }
 
-    const res = serverstub.postMessage(token, content, browseTargetEmail);
+    const res = api.postMessage(token, content, browseTargetEmail);
     if (!res.success) {
         setFeedback("browse-feedback", res.message);
         return;
@@ -467,34 +422,7 @@ function performBrowsePost() {
     refreshBrowseWall();
 }
 
-function refreshBrowseWall() {
-    const token = requireTokenOrRedirect();
-    if (!token) return;
-
-    if (!browseTargetEmail) return;
-
-    const res = serverstub.getUserMessagesByEmail(token, browseTargetEmail);
-    if (!res.success) {
-        setFeedback("browse-feedback", res.message);
-        return;
-    }
-
-    setFeedback("browse-feedback", "");
-    renderWall("browse-wall", res.data);
-}
-
-/* =========================================================
- * Step 7: Account tab (change password + sign out)
- * ========================================================= */
-function performSignOut() {
-    const token = getStoredToken();
-    if (token) {
-        serverstub.signOut(token);
-    }
-    clearStoredToken();
-    decideView();
-}
-
+/* ---------- Account Tab ---------- */
 function validateChangePassword(event) {
     event.preventDefault();
 
@@ -509,28 +437,69 @@ function validateChangePassword(event) {
         setFeedback(feedbackId, "New passwords do not match.");
         return false;
     }
-
     if (newPw1.length < MIN_PASSWORD_LENGTH) {
         setFeedback(feedbackId, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
         return false;
     }
 
-    const token = requireTokenOrRedirect();
+    const token = requireTokenOrRedirect(feedbackId);
     if (!token) return false;
 
-    const res = serverstub.changePassword(token, oldPw, newPw1);
+    const res = api.changePassword(token, oldPw, newPw1);
     setFeedback(feedbackId, res.message);
 
-    if (res.success) {
-        document.getElementById("changepassword-box")?.reset();
-    }
-
+    if (res.success) document.getElementById("changepassword-box")?.reset();
     return false;
 }
 
+function performSignOut() {
+    const token = getStoredToken();
+    if (token) api.signOut(token);
+    clearStoredToken();
+    decideView();
+}
+
 /* =========================================================
- * On load: run Step 5 decision logic
+ * 6) Wiring & App Entry
  * ========================================================= */
+function wireWelcomeHandlers() {
+    document.getElementById("login-box")?.addEventListener("submit", validateSignIn);
+    document.getElementById("signup-box")?.addEventListener("submit", validateSignUp);
+}
+
+function wireProfileHandlers() {
+    setupProfileTabs();
+
+    // Home tab actions
+    document.getElementById("postmessage-box")?.addEventListener("submit", validatePostMessage);
+
+    // Browse tab actions
+    document.getElementById("browse-search-btn")?.addEventListener("click", searchUser);
+
+    // Account tab actions
+    document.getElementById("changepassword-box")?.addEventListener("submit", validateChangePassword);
+}
+
+function decideView() {
+    const token = getStoredToken();
+
+    if (!token) {
+        displayView("welcomeview");
+        wireWelcomeHandlers();
+        return;
+    }
+
+    displayView("profileview");
+    wireProfileHandlers();
+
+    // Load initial data (Home tab)
+    loadHome();
+
+    // NOTE: In your original code, you did a server check inside decideView().
+    // LAB3 (XHR) will make server calls async, so keep decideView() "UI-only"
+    // and handle auth errors inside loadHome() / other loaders.
+}
+
 window.onload = function () {
     decideView();
 };
