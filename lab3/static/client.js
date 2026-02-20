@@ -98,6 +98,7 @@ function requireTokenOrRedirect(feedbackId) {
 
     // Step 8: Initialize Home tab content
     loadHome();
+    initWebSocket();
 
     // Reasonable fix: verify token once to avoid staying in a broken state
     const check = serverstub.getUserDataByToken(token);
@@ -510,3 +511,44 @@ function decideView() {
 window.onload = function () {
     decideView();
 };
+
+
+/*Lab 3 :WebSocket - Auto-logout functionality*/
+let socket = null;
+
+function initWebSocket() {
+    // 2. We check if we have a token. If there's no token, we can't identify ourselves.
+    const token = getStoredToken();
+    if (!token) {
+        return;
+    }
+
+    // Opening the connection. 
+    // "/echo" must match the @sock.route('/echo') we wrote in server.py.
+    socket = new WebSocket("ws://" + location.host + "/echo");
+
+// Once the connection is open, we must identify ourselves
+    socket.onopen = function() {
+        console.log("WebSocket connection opened.");
+        
+        // We retrieve the token again 
+        const token = getStoredToken();
+        
+        //send the token in JSON 
+        const identification = { "token": token };
+        socket.send(JSON.stringify(identification));
+    };
+
+    socket.onmessage = function(event) {
+        if (event.data === "logout") { 
+            clearStoredToken();
+            displayView("welcomeview"); 
+            alert("Logged out: session started elsewhere.");
+        }
+    };
+
+    socket.onclose = function() {
+        console.log("WebSocket connection closed.");
+        socket = null; // Reset the variable
+    };
+} 
