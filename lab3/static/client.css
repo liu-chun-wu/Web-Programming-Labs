@@ -1,0 +1,360 @@
+/*Css File : Juan Ignacio Acevedo and Chun Wu Liu */
+/*This file contains all the design details of our ourpage . There are going to be comments explaining what each figure means.*/
+
+
+/*Design elements for the Welcome View:s
+
+/* Page background for W.V ,  like Figure 5 sample  */
+html,
+body {
+    height: 100%;
+    margin: 0;
+    background: #6f8fb6;
+}
+
+/*Preventing that the content is shown in the border*/
+#page {
+    min-height: 100%;
+    padding-top: 100px;
+}
+
+
+/*Contains the logo and the boxes where the user is going to put his dataa*/
+#welcome-container {
+    width: 600px;
+    height: 400px;
+    margin: 0 auto 0 auto;
+    display: flex;
+    gap: 10px;
+}
+
+/* Logo Box according to the dimension in Figure 4*/
+#logo-box {
+    width: 340px;
+    height: 400px;
+    background: #ffffff;
+    border: 1px solid #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+/* Logo Image according to the dimension in Figure 4*/
+#logo-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* We use columns of css instead of tables from the HTML file*/
+#forms-column {
+    width: 250px;
+    height: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+}
+
+/* Top login box */
+#login-box {
+    height: 110px;
+    /* 110 + 10 gap + 280 = 400 */
+    background: #ffffff;
+    border: 1px solid #666;
+    padding: 6px;
+    margin: 0;
+}
+
+/* Bottom signup box */
+#signup-box {
+    height: 280px;
+    background: #ffffff;
+    border: 1px solid #666;
+    padding: 6px;
+    margin: 0;
+    overflow: hidden;
+}
+
+#signup-title {
+    text-align: center;
+    font-weight: bold;
+    margin: 2px 0 6px 0;
+    font-size: 12px;
+}
+
+/* Rows: label left, input right . We choose a size big enough so all the sections can be read correctly */
+.row {
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    column-gap: 6px;
+    align-items: center;
+    margin: 2px 0;
+    font-size: 11px;
+}
+
+.row label {
+    white-space: nowrap;
+}
+
+.row input,
+.row select {
+    height: 16px;
+    font-size: 11px;
+    padding: 0 2px;
+    border: 1px solid #999;
+}
+
+/* Buttons at the last row, aligned right */
+.row--actions {
+    grid-template-columns: 1fr;
+    justify-items: end;
+    margin-top: 4px;
+}
+
+/*Button for Sign Up*/
+button {
+    height: 18px;
+    font-size: 11px;
+    padding: 0 8px;
+    border: 1px solid #888;
+    background: #efefef;
+    cursor: pointer;
+}
+
+.feedback {
+    min-height: 14px;
+    margin: 2px 0 6px 0;
+    font-size: 11px;
+    color: #b00020;
+    /* readable Error color in the incorrect section */
+}
+
+/*This makes the error visible no matter the other colors*/
+.field-error {
+    border: 1px solid #b00020 !important;
+}
+
+/*Welcome View is finished*/
+
+
+/*Log in view. Now we are going to design how the Twidder looks after the user sign in correctly. This part is applied for Home , Browse and Account*/
+
+/*Design and margins of the page. The # means that the Id is for the entire Profile view*/
+#profile-page {
+    padding: 20px;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+/*This part was required for step 2 . At the final model it is not needed anymore
+.json-box {
+    border: 1px solid #999;
+    padding: 12px;
+    background: #fff;
+    max-width: 600px;
+    white-space: pre-wrap;
+}
+*/
+
+/*Step 6: Profile tabs for Home , Browse and Acount */
+
+#profile-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 12px 20px 0 20px;
+}
+
+.tab {
+    border: 1px solid #666;
+    background: #eee;
+    padding: 6px 10px;
+    cursor: pointer;
+}
+
+/*The class that Java Script uses for noticing which tab is active*/
+.tab--active {
+    background: yellow;
+    border-bottom: 2px solid #000;
+    /* "marked" active tab */
+    font-weight: bold;
+}
+
+#profile-panels {
+    padding: 12px 20px 20px 20px;
+}
+
+/* Hide all panels by default; show only active */
+.tab-panel {
+    display: none;
+}
+
+.tab-panel--active {
+    display: block;
+}
+
+.hint {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+/* Unified styling for the Account password form */
+#changepassword-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 450px;
+    background: #fff;
+    border: 1px solid #999;
+    padding: 20px;
+    border-radius: 4px;
+    /* Constrains the entire form area */
+}
+
+/* Row alignment using flexbox */
+#changepassword-box .row {
+    display: flex;
+    align-items: center;
+}
+
+/* Grouped element styles */
+#changepassword-box label {
+    width: 160px;
+    min-width: 160px;
+    font-size: 14px;
+}
+
+#changepassword-box input {
+    min-width: 140px;
+    width: auto;
+    flex-grow: 1;
+    padding: 6px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+}
+
+/* Feedback message style */
+#changepassword-feedback {
+    font-weight: bold;
+    color: #d93025;
+    min-height: 20px;
+}
+
+/* Button design */
+#changepassword-box button[type="submit"],
+#profile-signout-btn {
+    width: auto;
+    min-width: 140px;
+    padding: 12px 20px;
+    cursor: pointer;
+    border-radius: 4px;
+    border: 1px solid #bbb;
+    background-color: #f8f8f8;
+    font-size: 14px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+}
+
+#changepassword-box button[type="submit"] {
+    margin-left: 160px;
+    margin-top: 10px;
+}
+
+/* Step 8: Home (personal info + post + wall) . We also recycle some from here in the Browse tab*/
+
+#home-userdata {
+    border: 1px solid #999;
+    background: #fff;
+    padding: 10px;
+    max-width: 650px;
+    margin-bottom: 12px;
+}
+
+.info-row {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 10px;
+    padding: 2px 0;
+}
+
+.info-label {
+    font-weight: bold;
+}
+
+#postmessage-box {
+    max-width: 650px;
+    border: 1px solid #999;
+    background: #fff;
+    padding: 10px;
+    margin-bottom: 12px;
+}
+
+#postmessage-content {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    font-size: 12px;
+    padding: 6px;
+    border: 1px solid #ccc;
+}
+
+.post-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+#home-wall {
+    max-width: 650px;
+    border: 1px solid #999;
+    background: #fff;
+    padding: 10px;
+}
+
+.wall-message {
+    border-bottom: 1px solid #ddd;
+    padding: 8px 0;
+}
+
+.wall-message:last-child {
+    border-bottom: none;
+}
+
+.wall-header {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.wall-content {
+    margin-top: 4px;
+    font-size: 12px;
+    white-space: pre-wrap;
+}
+
+/*Browse tab small details*/
+.search-area {
+    background: #fff;
+    border: 1px solid #999;
+    padding: 15px;
+    max-width: 650px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 10px;
+}
+
+.search-area input {
+    flex-grow: 1;
+    padding: 5px;
+}
+
+#browse-feedback {
+    margin-top: 10px;
+    font-weight: bold;
+    color: #b91c1c;
+    font-size: 30px;
+    max-width: 650px;
+    font-family: "Comic Sans MS", "Comic Sans", cursive;
+}

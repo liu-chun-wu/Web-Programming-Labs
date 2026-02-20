@@ -1,0 +1,226 @@
+<!--*HTML File : Juan Ignacio Acevedo and Chun Wu Liu -->
+<!--This file contains the skeleton of our web . There are going to be comments explaining the code-->.
+
+
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!--This line makes de web responsive to the scale of the device-->
+  <title>lab1</title>
+
+  <link rel="stylesheet" href="/static/client.css">
+  <script src="/static/client.js"></script>
+  <script src="/static/serverstub.js"></script>
+
+  <!-- ========================= -->
+  <!-- Step 2: Views (templates) -->
+
+  <!-- Here we have the main design of the welcome view. We use the text/view trick so the web works as a SPA  -->
+  <!---->
+
+  <script type="text/view" id="welcomeview">
+    <div id="page">
+      <div id="welcome-container">
+        <div id="logo-box">
+          <img id="logo-image" src="/static/wimage.png" alt="Logo and slogan" />
+        </div>
+      
+        <div id="forms-column">
+          <!-- Sign in -->
+          <form id="login-box" onsubmit="return validateSignIn(event)">
+            <div class="feedback" id="signin-feedback" aria-live="polite"></div>
+
+            <div class="row">
+              <label for="signin-email">Email</label>
+              <input id="signin-email" name="email" type="email" required />
+            </div>
+
+            <div class="row">
+              <label for="signin-password">Password</label>
+              <input id="signin-password" name="password" type="password" required />
+            </div>
+
+            <div class="row row--actions">
+              <button type="submit">login</button>
+            </div>
+          </form>
+
+          <!-- Sign up -->
+          <form id="signup-box" onsubmit="return validateSignUp(event)">
+            <div class="feedback" id="signup-feedback" aria-live="polite"></div>
+            <div id="signup-title">Sign up here</div>
+
+            <div class="row">
+              <label for="signup-firstname">First name</label>
+              <input id="signup-firstname" name="firstname" type="text" required />
+            </div>
+
+            <div class="row">
+              <label for="signup-familyname">Family name</label>
+              <input id="signup-familyname" name="familyname" type="text" required />
+            </div>
+
+            <div class="row">
+              <label for="signup-gender">Gender</label>
+              <select id="signup-gender" name="gender" required>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </div>
+
+            <div class="row">
+              <label for="signup-city">City</label>
+              <input id="signup-city" name="city" type="text" required />
+            </div>
+
+            <div class="row">
+              <label for="signup-country">Country</label>
+              <input id="signup-country" name="country" type="text" required />
+            </div>
+
+            <div class="row">
+              <label for="signup-email">Email</label>
+              <input id="signup-email" name="email" type="email" required />
+            </div>
+
+            <div class="row">
+              <label for="signup-password">Password</label>
+              <input id="signup-password" name="password" type="password" required />
+            </div>
+
+            <div class="row">
+              <label for="signup-password-repeat">Repeat PSW</label>
+              <input id="signup-password-repeat" name="passwordRepeat" type="password" required />
+            </div>
+
+            <div class="row row--actions">
+              <button type="submit">SignUp</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </script>
+
+
+  <!--Home view-->
+  <script type="text/view" id="profileview">
+        <div id="profile-page">
+            <!-- Step 6: Tabs row for switching the display -->
+            <div id="profile-tabs" role="tablist" aria-label="Profile tabs">
+            <button class="tab tab--active" type="button" data-tab="home" role="tab" aria-selected="true">
+                Home
+            </button>
+            <button class="tab" type="button" data-tab="browse" role="tab" aria-selected="false">
+                Browse
+            </button>
+            <button class="tab" type="button" data-tab="account" role="tab" aria-selected="false">
+                Account
+            </button>
+            </div>
+
+            <!-- Step 6: Panels (keep them in DOM, only hide/show => preserves data) -->
+            <div id="profile-panels">
+            <!-- Step 8 : Home panel (default visible) -->
+            <div class="tab-panel tab-panel--active" data-panel="home" role="tabpanel">
+              <h2>Home</h2>
+
+              <div class="feedback" id="home-feedback" aria-live="polite"></div>
+
+              <!-- Personal info -->
+              <div id="home-userdata">
+                <div class="info-row"><span class="info-label">Email</span><span id="home-email"></span></div>
+                <div class="info-row"><span class="info-label">Name</span><span id="home-name"></span></div>
+                <div class="info-row"><span class="info-label">Gender</span><span id="home-gender"></span></div>
+                <div class="info-row"><span class="info-label">City</span><span id="home-city"></span></div>
+                <div class="info-row"><span class="info-label">Country</span><span id="home-country"></span></div>
+              </div>
+
+              <!-- Post message -->
+              <form id="postmessage-box" onsubmit="return validatePostMessage(event)">
+                <div class="feedback" id="postmessage-feedback" aria-live="polite"></div>
+                <textarea id="postmessage-content" rows="3" placeholder="Write something..." required></textarea>
+                <div class="post-actions">
+                  <button type="submit">Post</button>
+                  <button id="home-refresh-btn" type="button">Refresh wall</button>
+                </div>
+              </form>
+
+              <!-- Wall -->
+              <div id="home-wall"></div>
+            </div>
+
+            <!-- Browse panel -->
+            <div class="tab-panel" data-panel="browse" role="tabpanel">
+                <h2>Browse</h2>
+                <div class="row search-area">
+                    <input id="browse-email" type="email" placeholder="Enter user email..." required />
+                    <button type="button" onclick="searchUser()">Search</button>
+                </div>
+
+                <div class="feedback" id="browse-feedback" aria-live="polite"></div>
+
+                <div id="browse-result-container" style="display:none;">
+                    <div id="browse-userdata">
+                        <div class="info-row"><span class="info-label">Name:</span> <span id="browse-name"></span></div>
+                        <div class="info-row"> <span class="info-label">Gender:</span><span id="browse-gender"></span></div>
+                        <div class="info-row"><span class="info-label">Email:</span> <span id="browse-email-display"></span></div>
+                        <div class="info-row"><span class="info-label">City:</span> <span id="browse-city"></span></div>
+                        <div class="info-row"><span class="info-label">Country:</span> <span id="browse-country"></span></div>
+                    </div>
+
+                    <hr />
+
+                    <div id="browse-wall-container">
+                        <textarea id="browse-post-content" rows="3" placeholder="Write on their wall..."></textarea>
+                        <div class="post-actions">
+                            <button type="button" id="browse-post-btn">Post</button>
+                            <button type="button" id="browse-refresh-btn">Refresh wall</button>
+                        </div> 
+                        <div id="browse-wall"></div>
+                    </div>
+                </div>
+
+              
+        
+            <!-- Account panel -->
+            </div> <div class="tab-panel" data-panel="account" role="tabpanel">
+                <h2>Account</h2>
+                    <form id="changepassword-box" onsubmit="return validateChangePassword(event)">
+                          <div class="feedback" id="changepassword-feedback" aria-live="polite"></div>
+                          <div class="row">
+                              <label for="old-password">Current Password</label>
+                              <input id="old-password" type="password" required />
+                          </div>
+                          <div class="row">
+                              <label for="new-password">New Password</label>
+                              <input id="new-password" type="password" required />
+                          </div>
+                          <div class="row">
+                              <label for="new-password-repeat">Repeat New Password</label>
+                              <input id="new-password-repeat" type="password" required />
+                          </div>
+                          <div class="row row--actions">
+                              <button type="submit">Update Password</button>
+                          </div>
+                    </form>
+                      <hr />
+            
+
+                <!--  (Step 7) -->
+                <button id="profile-signout-btn" type="button">Sign out</button>
+            </div>
+            </div>
+        </div>
+    </script>
+</head>
+
+<body>
+  <!-- Step 2: view host. Here is where the js puts the view that must be display -->
+  <div id="view-container"></div>
+</body>
+
+</html>
