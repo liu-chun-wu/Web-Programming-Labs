@@ -4,6 +4,8 @@ from __future__ import annotations
 from typing import Any, Tuple
 
 from flask import Flask, jsonify, request  #for sending data as JSON formaat
+from flask_sock import Sock
+import json
 
 #We use al the functions defined on the core .
 from twidder.adapters.sqlite_repo import SQLiteRepo
@@ -11,8 +13,12 @@ from twidder.core.errors import DomainError, error_message
 from twidder.core.services.auth_user_service import AuthUserService
 from twidder.core.services.message_service import MessageService
 
+active_sockets = {} #This is the diccionary that will help for having only one session on the server 
 #Create the connection with flask
 app = Flask(__name__)
+sock = Sock(app)
+
+
 
 # Composition root. This is where actually everything connects . It we
 # would like to change the Database  it is only necessary to change this parte
@@ -56,6 +62,39 @@ def handle_use_case_call(func, *args, header_builder=None, **kwargs):
 
 def get_token_from_header() -> str:
     return request.headers.get("Authorization", "")
+
+
+
+@sock.route('/echo')
+def echo(ws):
+    # The client must send their session token immediately upon connection 
+    data = ws.receive()
+    msg = json.loads(data)
+    token = msg.get('token')
+
+    # Use the existing auth_service from the composition root
+    user_email = auth_service.get_email_by_token(token)
+
+    if user_email:
+        #AUTO-LOGOUT LOGIC 
+        if user_email in active_sockets:
+            try:
+                active_sockets[user_email].send("logout") 
+                active_sockets[user_email].close()
+            except:
+                pass
+        
+        active_sockets[user_email] = ws
+        
+        try:
+            while True:
+                ws.receive() 
+        except:
+            if user_email in active_sockets and active_sockets[user_email] == ws:
+                del active_sockets[user_email]
+
+
+
 
 
 @app.route("/")
