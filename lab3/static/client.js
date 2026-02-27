@@ -92,21 +92,6 @@ function requireTokenOrRedirect(feedbackId) {
     return token;
 }
 
-    // Profile view
-    displayView("profileview");
-    setupProfileTabs();
-
-    // Step 8: Initialize Home tab content
-    loadHome();
-    initWebSocket();
-
-    // Reasonable fix: verify token once to avoid staying in a broken state
-    const check = serverstub.getUserDataByToken(token);
-    if (!check.success) {
-        handleAuthFailure(check.message);
-    }
-}
-
 /* =========================================================
  * 4) API Layer (ONLY place that talks to server)
  *    - NOW: serverstub (sync)
@@ -471,21 +456,37 @@ function performSignOut() {
  * 6) Wiring & App Entry
  * ========================================================= */
 function wireWelcomeHandlers() {
-    document.getElementById("login-box")?.addEventListener("submit", validateSignIn);
-    document.getElementById("signup-box")?.addEventListener("submit", validateSignUp);
+    const loginForm = document.getElementById("login-box");
+    const signupForm = document.getElementById("signup-box");
+
+    if (loginForm) loginForm.onsubmit = validateSignIn;
+    if (signupForm) signupForm.onsubmit = validateSignUp;
 }
 
 function wireProfileHandlers() {
     setupProfileTabs();
 
-    // Home tab actions
-    document.getElementById("postmessage-box")?.addEventListener("submit", validatePostMessage);
+    // Home tab
+    const postForm = document.getElementById("postmessage-box");
+    if (postForm) postForm.onsubmit = validatePostMessage;
 
-    // Browse tab actions
-    document.getElementById("browse-search-btn")?.addEventListener("click", searchUser);
+    // Browse tab
+    // The HTML currently uses inline onclick for the Search button. We bind it here instead
+    // so later you can remove inline onclick safely.
+    const browseSearchBtn = document.querySelector(
+        '.tab-panel[data-panel="browse"] .search-area button[type="button"]'
+    );
+    if (browseSearchBtn) browseSearchBtn.onclick = searchUser;
 
-    // Account tab actions
-    document.getElementById("changepassword-box")?.addEventListener("submit", validateChangePassword);
+    const browsePostBtn = document.getElementById("browse-post-btn");
+    if (browsePostBtn) browsePostBtn.onclick = performBrowsePost;
+
+    const browseRefreshBtn = document.getElementById("browse-refresh-btn");
+    if (browseRefreshBtn) browseRefreshBtn.onclick = refreshBrowseWall;
+
+    // Account tab
+    const changePwForm = document.getElementById("changepassword-box");
+    if (changePwForm) changePwForm.onsubmit = validateChangePassword;
 }
 
 function decideView() {
@@ -527,27 +528,27 @@ function initWebSocket() {
     // "/echo" must match the @sock.route('/echo') we wrote in server.py.
     socket = new WebSocket("ws://" + location.host + "/echo");
 
-// Once the connection is open, we must identify ourselves
-    socket.onopen = function() {
+    // Once the connection is open, we must identify ourselves
+    socket.onopen = function () {
         console.log("WebSocket connection opened.");
-        
+
         // We retrieve the token again 
         const token = getStoredToken();
-        
+
         //send the token in JSON 
         const identification = { "token": token };
         socket.send(JSON.stringify(identification));
     };
 
-    socket.onmessage = function(event) {
-        if (event.data === "logout") { 
+    socket.onmessage = function (event) {
+        if (event.data === "logout") {
             clearStoredToken();
-            displayView("welcomeview"); 
+            displayView("welcomeview");
             alert("Logged out: session started elsewhere.");
         }
     };
 
-    socket.onclose = function() {
+    socket.onclose = function () {
         console.log("WebSocket connection closed.");
         socket = null; // Reset the variable
     };
