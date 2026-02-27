@@ -97,20 +97,61 @@ function requireTokenOrRedirect(feedbackId) {
  *    - NOW: serverstub (sync)
  *    - LAB3: Replace internals with XHR (async)
  * ========================================================= */
+// --- Lab3 Step 1.1: XHR helper for JSON APIs ---
+function xhrRequestJSON({ method, url, body, token }) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, url, true);
+
+        // We always send/expect JSON (server returns text JSON)
+        xhr.setRequestHeader("Content-Type", "application/json;charset=UTF-8");
+        if (token) xhr.setRequestHeader("Authorization", token);
+
+        xhr.onload = () => {
+            let resp = null;
+            try {
+                resp = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+            } catch (e) {
+                reject({ type: "parse", status: xhr.status, raw: xhr.responseText });
+                return;
+            }
+            resolve({ resp, xhr });
+        };
+
+        xhr.onerror = () => reject({ type: "network", status: 0, raw: "" });
+
+        xhr.send(body ? JSON.stringify(body) : null);
+    });
+}
 const api = {
     // ---- AUTH ----
+    // ---- AUTH (XHR) ----
     signIn(username, password) {
-        // Lab1 serverstub expects (email, password) and returns {success, message, data: token}
-        // Lab3 server expects JSON: {username, password} and returns token via response header.
-        return serverstub.signIn(username, password); // TODO: XHR in Lab3
+        return xhrRequestJSON({
+            method: "POST",
+            url: "/sign_in",
+            body: { username, password },
+        }).then(({ resp, xhr }) => {
+            // token comes from response header "Authorization"
+            const token = xhr.getResponseHeader("Authorization");
+            return { resp, token };
+        });
     },
 
     signUp(dataObject) {
-        return serverstub.signUp(dataObject); // TODO: XHR in Lab3
+        return xhrRequestJSON({
+            method: "POST",
+            url: "/sign_up",
+            body: dataObject,
+        }).then(({ resp }) => resp);
     },
 
     signOut(token) {
-        return serverstub.signOut(token); // TODO: XHR in Lab3
+        return xhrRequestJSON({
+            method: "DELETE",
+            url: "/sign_out",
+            token,
+        }).then(({ resp }) => resp);
     },
 
     // ---- USER DATA ----
@@ -169,23 +210,31 @@ function validateSignIn(event) {
         return false;
     }
 
-    // NOTE: api.signIn currently uses serverstub synchronously.
-    // LAB3: will become async XHR; then this block becomes callback-based.
-    const res = api.signIn(email, pwEl.value);
-    if (!res.success) {
-        clearStoredToken();
-        setFeedback("signin-feedback", res.message);
-        markFieldError(document.getElementById("signin-email"));
-        markFieldError(pwEl);
-        return false;
-    }
+    api.signIn(email, pwEl.value)
+        .then(({ resp, token }) => {
+            if (!resp || !resp.success) {
+                clearStoredToken();
+                setFeedback("signin-feedback", resp ? resp.message : "Login failed.");
+                markFieldError(document.getElementById("signin-email"));
+                markFieldError(pwEl);
+                return;
+            }
 
-    // Lab1: token is in res.data
-    // Lab3: token will be read from response header "Authorization"
-    storeToken(res.data);
-    decideView(); // switch view immediately (Lab1 Step5 requirement)
+            if (!token) {
+                clearStoredToken();
+                setFeedback("signin-feedback", "Login succeeded but no token returned in header.");
+                return;
+            }
 
-    form.reset();
+            storeToken(token);
+            setFeedback("signin-feedback", "");
+            decideView();
+            form.reset();
+        })
+        .catch(() => {
+            setFeedback("signin-feedback", "Network/JSON error while signing in.");
+        });
+
     return false;
 }
 
@@ -234,15 +283,20 @@ function performSignUp() {
         country: document.getElementById("signup-country").value.trim(),
     };
 
-    const signUpRes = api.signUp(dataObject);
-    if (!signUpRes.success) {
-        setFeedback("signup-feedback", signUpRes.message);
-        markFieldError(document.getElementById("signup-email"));
-        return false;
-    }
+    api.signUp(dataObject)
+        .then((resp) => {
+            if (!resp || !resp.success) {
+                setFeedback("signup-feedback", resp ? resp.message : "Sign up failed.");
+                markFieldError(document.getElementById("signup-email"));
+                return;
+            }
 
-    document.getElementById("signup-box")?.reset();
-    setFeedback("signup-feedback", "Sign up successful. Please sign in.");
+            document.getElementById("signup-box")?.reset();
+            setFeedback("signup-feedback", "Sign up successful. Please sign in.");
+        })
+        .catch(() => {
+            setFeedback("signup-feedback", "Network/JSON error while signing up.");
+        });
 
     return false;
 }
@@ -447,9 +501,16 @@ function validateChangePassword(event) {
 
 function performSignOut() {
     const token = getStoredToken();
-    if (token) api.signOut(token);
+
+    // restore to welcome view immediately for better UX, then do server call (which may fail but it's not critical since we've already cleared the token and updated the UI).
     clearStoredToken();
     decideView();
+
+    if (!token) return;
+
+    api.signOut(token).catch(() => {
+        // Sign-out failure is not critical since we've already cleared the token and updated the UI.
+    });
 }
 
 /* =========================================================
