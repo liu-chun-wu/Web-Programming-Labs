@@ -544,6 +544,7 @@ async function performSignOut() {
     const token = getStoredToken();
 
     // Update UI immediately. Server call is best-effort.
+    closeWebSocket();
     clearStoredToken();
     decideView();
 
@@ -603,6 +604,8 @@ function decideView() {
     displayView("profileview");
     wireProfileHandlers();
 
+    initWebSocket();
+
     loadHome().catch(err => {
         console.error(err);
         setFeedback("home-feedback", "Failed to load home data.");
@@ -624,6 +627,11 @@ function initWebSocket() {
         return;
     }
 
+    // already connected/connecting → don't open another
+    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+        return;
+    }
+
     // Opening the connection. 
     // "/echo" must match the @sock.route('/echo') we wrote in server.py.
     socket = new WebSocket("ws://" + location.host + "/echo");
@@ -642,8 +650,10 @@ function initWebSocket() {
 
     socket.onmessage = function (event) {
         if (event.data === "logout") {
+            closeWebSocket();
             clearStoredToken();
             displayView("welcomeview");
+            wireWelcomeHandlers();
             alert("Logged out: session started elsewhere.");
         }
     };
@@ -652,4 +662,10 @@ function initWebSocket() {
         console.log("WebSocket connection closed.");
         socket = null; // Reset the variable
     };
-} 
+}
+
+function closeWebSocket() {
+    if (!socket) return;
+    try { socket.close(); } catch (e) { }
+    socket = null;
+}
