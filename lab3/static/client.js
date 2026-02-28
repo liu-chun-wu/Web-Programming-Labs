@@ -103,7 +103,6 @@ function xhrRequestJSON({ method, url, body, token }) {
         const xhr = new XMLHttpRequest();
         xhr.open(method, url, true);
 
-        // We always send/expect JSON (server returns text JSON)
         xhr.setRequestHeader("Content-Type", "application/json;charset=UTF-8");
         if (token) xhr.setRequestHeader("Authorization", token);
 
@@ -112,46 +111,47 @@ function xhrRequestJSON({ method, url, body, token }) {
             try {
                 resp = xhr.responseText ? JSON.parse(xhr.responseText) : null;
             } catch (e) {
-                reject({ type: "parse", status: xhr.status, raw: xhr.responseText });
+                reject(new Error("Invalid JSON response from server."));
                 return;
             }
             resolve({ resp, xhr });
         };
 
-        xhr.onerror = () => reject({ type: "network", status: 0, raw: "" });
+        xhr.onerror = () => reject(new Error("Network error (XHR)."));
 
         xhr.send(body ? JSON.stringify(body) : null);
     });
-}
-const api = {
+} api = {
     // ---- AUTH ----
     // ---- AUTH (XHR) ----
-    signIn(username, password) {
-        return xhrRequestJSON({
+    async signIn(username, password) {
+        const { resp, xhr } = await xhrRequestJSON({
             method: "POST",
             url: "/sign_in",
-            body: { username, password },
-        }).then(({ resp, xhr }) => {
-            // token comes from response header "Authorization"
-            const token = xhr.getResponseHeader("Authorization");
-            return { resp, token };
+            body: { username, password }, // backend expects "username"
         });
+
+        // IMPORTANT: token is returned via response header "Authorization"
+        const token = xhr.getResponseHeader("Authorization");
+        return { resp, token };
     },
 
-    signUp(dataObject) {
-        return xhrRequestJSON({
+    async signUp(dataObject) {
+        const { resp } = await xhrRequestJSON({
             method: "POST",
             url: "/sign_up",
             body: dataObject,
-        }).then(({ resp }) => resp);
+        });
+        return resp;
     },
 
-    signOut(token) {
-        return xhrRequestJSON({
+    async signOut(token) {
+        const { resp } = await xhrRequestJSON({
             method: "DELETE",
             url: "/sign_out",
             token,
-        }).then(({ resp }) => resp);
+        });
+        return resp;
     },
 
     // ---- USER DATA ----
@@ -187,7 +187,7 @@ const api = {
  * ========================================================= */
 
 /* ---------- Welcome (sign in / sign up) ---------- */
-function validateSignIn(event) {
+async function validateSignIn(event) {
     event.preventDefault();
 
     const form = document.getElementById("login-box");
@@ -201,8 +201,9 @@ function validateSignIn(event) {
         return false;
     }
 
-    const email = document.getElementById("signin-email").value.trim();
+    const emailEl = document.getElementById("signin-email");
     const pwEl = document.getElementById("signin-password");
+    const email = (emailEl?.value || "").trim();
 
     if (pwEl.value.length < MIN_PASSWORD_LENGTH) {
         markFieldError(pwEl);
@@ -210,35 +211,35 @@ function validateSignIn(event) {
         return false;
     }
 
-    api.signIn(email, pwEl.value)
-        .then(({ resp, token }) => {
-            if (!resp || !resp.success) {
-                clearStoredToken();
-                setFeedback("signin-feedback", resp ? resp.message : "Login failed.");
-                markFieldError(document.getElementById("signin-email"));
-                markFieldError(pwEl);
-                return;
-            }
+    try {
+        const { resp, token } = await api.signIn(email, pwEl.value);
 
-            if (!token) {
-                clearStoredToken();
-                setFeedback("signin-feedback", "Login succeeded but no token returned in header.");
-                return;
-            }
+        if (!resp || !resp.success) {
+            clearStoredToken();
+            setFeedback("signin-feedback", resp ? resp.message : "Login failed.");
+            markFieldError(emailEl);
+            markFieldError(pwEl);
+            return false;
+        }
 
-            storeToken(token);
-            setFeedback("signin-feedback", "");
-            decideView();
-            form.reset();
-        })
-        .catch(() => {
-            setFeedback("signin-feedback", "Network/JSON error while signing in.");
-        });
+        if (!token) {
+            clearStoredToken();
+            setFeedback("signin-feedback", "Login succeeded but no token returned in header.");
+            return false;
+        }
 
-    return false;
+        storeToken(token);
+        setFeedback("signin-feedback", "");
+        form.reset();
+        decideView();
+        return false;
+    } catch (err) {
+        setFeedback("signin-feedback", "Network/JSON error while signing in.");
+        return false;
+    }
 }
 
-function validateSignUp(event) {
+async function validateSignUp(event) {
     event.preventDefault();
 
     const form = document.getElementById("signup-box");
@@ -269,13 +270,9 @@ function validateSignUp(event) {
         return false;
     }
 
-    return performSignUp();
-}
-
-function performSignUp() {
     const dataObject = {
         email: document.getElementById("signup-email").value.trim(),
-        password: document.getElementById("signup-password").value,
+        password: pw1.value,
         firstname: document.getElementById("signup-firstname").value.trim(),
         familyname: document.getElementById("signup-familyname").value.trim(),
         gender: document.getElementById("signup-gender").value,
@@ -283,22 +280,26 @@ function performSignUp() {
         country: document.getElementById("signup-country").value.trim(),
     };
 
-    api.signUp(dataObject)
-        .then((resp) => {
-            if (!resp || !resp.success) {
-                setFeedback("signup-feedback", resp ? resp.message : "Sign up failed.");
-                markFieldError(document.getElementById("signup-email"));
-                return;
-            }
+    return performSignUp(dataObject);
+}
 
-            document.getElementById("signup-box")?.reset();
-            setFeedback("signup-feedback", "Sign up successful. Please sign in.");
-        })
-        .catch(() => {
-            setFeedback("signup-feedback", "Network/JSON error while signing up.");
-        });
+async function performSignUp(dataObject) {
+    try {
+        const resp = await api.signUp(dataObject);
 
-    return false;
+        if (!resp || !resp.success) {
+            setFeedback("signup-feedback", resp ? resp.message : "Sign up failed.");
+            markFieldError(document.getElementById("signup-email"));
+            return false;
+        }
+
+        document.getElementById("signup-box")?.reset();
+        setFeedback("signup-feedback", "Sign up successful. Please sign in.");
+        return false;
+    } catch (err) {
+        setFeedback("signup-feedback", "Network/JSON error while signing up.");
+        return false;
+    }
 }
 
 /* ---------- Profile Tabs ---------- */
@@ -499,18 +500,20 @@ function validateChangePassword(event) {
     return false;
 }
 
-function performSignOut() {
+async function performSignOut() {
     const token = getStoredToken();
 
-    // restore to welcome view immediately for better UX, then do server call (which may fail but it's not critical since we've already cleared the token and updated the UI).
+    // Update UI immediately. Server call is best-effort.
     clearStoredToken();
     decideView();
 
     if (!token) return;
 
-    api.signOut(token).catch(() => {
-        // Sign-out failure is not critical since we've already cleared the token and updated the UI.
-    });
+    try {
+        await api.signOut(token);
+    } catch (err) {
+        // Ignore server/network errors here; local logout already happened.
+    }
 }
 
 /* =========================================================
