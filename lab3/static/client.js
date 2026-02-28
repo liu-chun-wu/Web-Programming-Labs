@@ -369,6 +369,7 @@ function handleAuthFailure(message, feedbackId) {
     displayView("welcomeview");
     wireWelcomeHandlers();
 }
+
 async function loadHome() {
     const token = requireTokenOrRedirect("home-feedback");
     if (!token) return;
@@ -574,8 +575,6 @@ function wireProfileHandlers() {
     if (postForm) postForm.onsubmit = validatePostMessage;
 
     // Browse tab
-    // The HTML currently uses inline onclick for the Search button. We bind it here instead
-    // so later you can remove inline onclick safely.
     const browseSearchBtn = document.querySelector(
         '.tab-panel[data-panel="browse"] .search-area button[type="button"]'
     );
@@ -604,12 +603,10 @@ function decideView() {
     displayView("profileview");
     wireProfileHandlers();
 
-    // Load initial data (Home tab)
-    loadHome();
-
-    // NOTE: In your original code, you did a server check inside decideView().
-    // LAB3 (XHR) will make server calls async, so keep decideView() "UI-only"
-    // and handle auth errors inside loadHome() / other loaders.
+    loadHome().catch(err => {
+        console.error(err);
+        setFeedback("home-feedback", "Failed to load home data.");
+    });
 }
 
 window.onload = function () {
