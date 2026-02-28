@@ -135,8 +135,8 @@ def sign_out():
 def change_password():
     token = get_token_from_header()
     body = request.get_json(force=True, silent=True) or {}
-    oldpassword = body.get("oldpassword")
-    newpassword = body.get("newpassword")
+    oldpassword = body.get("oldPassword")
+    newpassword = body.get("newPassword")
     return handle_use_case_call(auth_service.change_password, token,
                                 oldpassword, newpassword)
 

@@ -21,6 +21,8 @@ function clearStoredToken() {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
+let currentUserEmail = null;
+
 /* -----------------------------
  * 1) View Rendering (SPA)
  * ----------------------------- */
@@ -66,7 +68,7 @@ function renderWall(containerId, messages) {
 
         const header = document.createElement("div");
         header.className = "wall-header";
-        header.textContent = `From: ${m.writer}`;
+        header.textContent = `From: ${m.from_email}`;
 
         const content = document.createElement("div");
         content.className = "wall-content";
@@ -125,7 +127,6 @@ function xhrRequestJSON({ method, url, body, token }) {
 
 api = {
     // ---- AUTH ----
-    // ---- AUTH (XHR) ----
     async signIn(username, password) {
         const { resp, xhr } = await xhrRequestJSON({
             method: "POST",
@@ -157,30 +158,63 @@ api = {
     },
 
     // ---- USER DATA ----
-    getUserDataByToken(token) {
-        return serverstub.getUserDataByToken(token); // TODO: XHR in Lab3
+    async getUserDataByToken(token) {
+        const { resp } = await xhrRequestJSON({
+            method: "GET",
+            url: "/get_user_data_by_token",
+            token,
+        });
+        return resp;
     },
 
-    getUserDataByEmail(token, email) {
-        return serverstub.getUserDataByEmail(token, email); // TODO: XHR in Lab3
+    async getUserDataByEmail(token, email) {
+        const { resp } = await xhrRequestJSON({
+            method: "GET",
+            url: "/get_user_data_by_email/" + encodeURIComponent(email),
+            token,
+        });
+        return resp;
     },
 
     // ---- MESSAGES ----
-    getUserMessagesByToken(token) {
-        return serverstub.getUserMessagesByToken(token); // TODO: XHR in Lab3
+    async getUserMessagesByToken(token) {
+        const { resp } = await xhrRequestJSON({
+            method: "GET",
+            url: "/get_user_messages_by_token",
+            token,
+        });
+        return resp;
     },
 
-    getUserMessagesByEmail(token, email) {
-        return serverstub.getUserMessagesByEmail(token, email); // TODO: XHR in Lab3
+    async getUserMessagesByEmail(token, email) {
+        const { resp } = await xhrRequestJSON({
+            method: "GET",
+            url: "/get_user_messages_by_email/" + encodeURIComponent(email),
+            token,
+        });
+        return resp;
     },
 
-    postMessage(token, message, emailOrNull) {
-        return serverstub.postMessage(token, message, emailOrNull); // TODO: XHR in Lab3
+    async postMessage(token, message, email) {
+        const { resp } = await xhrRequestJSON({
+            method: "POST",
+            url: "/post_message",
+            token,
+            body: { message, email },
+        });
+
+        return resp;
     },
 
     // ---- ACCOUNT ----
-    changePassword(token, oldPassword, newPassword) {
-        return serverstub.changePassword(token, oldPassword, newPassword); // TODO: XHR in Lab3
+    async changePassword(token, oldPassword, newPassword) {
+        const { resp } = await xhrRequestJSON({
+            method: "PUT",
+            url: "/change_password",
+            token,
+            body: { oldPassword, newPassword },
+        });
+        return resp;
     },
 };
 
@@ -329,40 +363,49 @@ function showProfileTab(tabName) {
 }
 
 /* ---------- Home Tab ---------- */
-function loadHome() {
+function handleAuthFailure(message, feedbackId) {
+    clearStoredToken();
+    if (feedbackId) setFeedback(feedbackId, message || "Session expired. Please sign in again.");
+    displayView("welcomeview");
+    wireWelcomeHandlers();
+}
+async function loadHome() {
     const token = requireTokenOrRedirect("home-feedback");
     if (!token) return;
 
-    const userRes = api.getUserDataByToken(token);
-    if (!userRes.success) {
-        handleAuthFailure(userRes.message, "home-feedback");
+    const userRes = await api.getUserDataByToken(token);
+    if (!userRes || !userRes.success) {
+        handleAuthFailure(userRes ? userRes.message : "Failed to load user data.", "home-feedback");
         return;
     }
 
-    const u = userRes.data;
+    const u = userRes.data || {};
     document.getElementById("home-email").textContent = u.email || "";
     document.getElementById("home-name").textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
     document.getElementById("home-gender").textContent = u.gender || "";
     document.getElementById("home-city").textContent = u.city || "";
     document.getElementById("home-country").textContent = u.country || "";
 
-    refreshHomeWall();
+    currentUserEmail = u.email || null;
+
+    await refreshHomeWall();
 }
 
-function refreshHomeWall() {
+async function refreshHomeWall() {
     const token = requireTokenOrRedirect("home-feedback");
     if (!token) return;
 
-    const res = api.getUserMessagesByToken(token);
-    if (!res.success) {
-        setFeedback("home-feedback", res.message);
+    const res = await api.getUserMessagesByToken(token);
+    if (!res || !res.success) {
+        handleAuthFailure(res ? res.message : "Failed to load messages.", "home-feedback");
         return;
     }
+
     setFeedback("home-feedback", "");
     renderWall("home-wall", res.data);
 }
 
-function validatePostMessage(event) {
+async function validatePostMessage(event) {
     event.preventDefault();
 
     const token = requireTokenOrRedirect("postmessage-feedback");
@@ -376,22 +419,22 @@ function validatePostMessage(event) {
         return false;
     }
 
-    const res = api.postMessage(token, content, null);
-    if (!res.success) {
-        setFeedback("postmessage-feedback", res.message);
+    const res = await api.postMessage(token, content, currentUserEmail);
+    if (!res || !res.success) {
+        setFeedback("postmessage-feedback", res ? res.message : "Failed to post message.");
         return false;
     }
 
-    setFeedback("postmessage-feedback", res.message);
+    setFeedback("postmessage-feedback", res.message || "OK");
     if (textarea) textarea.value = "";
-    refreshHomeWall();
+    await refreshHomeWall();
     return false;
 }
 
 /* ---------- Browse Tab ---------- */
 let browseTargetEmail = null;
 
-function searchUser() {
+async function searchUser() {
     const token = requireTokenOrRedirect("browse-feedback");
     if (!token) return;
 
@@ -401,18 +444,19 @@ function searchUser() {
         return;
     }
 
-    const res = api.getUserDataByEmail(token, email);
+    const res = await api.getUserDataByEmail(token, email);
     const resultContainer = document.getElementById("browse-result-container");
 
-    if (!res.success) {
+    if (!res || !res.success) {
         browseTargetEmail = null;
         if (resultContainer) resultContainer.style.display = "none";
-        setFeedback("browse-feedback", res.message);
+        setFeedback("browse-feedback", res ? res.message : "User lookup failed.");
         return;
     }
 
     browseTargetEmail = email;
-    const u = res.data;
+
+    const u = res.data || {};
     document.getElementById("browse-name").textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
     document.getElementById("browse-city").textContent = u.city || "";
     document.getElementById("browse-country").textContent = u.country || "";
@@ -421,19 +465,16 @@ function searchUser() {
 
     if (resultContainer) resultContainer.style.display = "block";
 
-    document.getElementById("browse-post-btn").onclick = performBrowsePost;
-    document.getElementById("browse-refresh-btn").onclick = refreshBrowseWall;
-
-    refreshBrowseWall();
+    await refreshBrowseWall();
 }
 
-function refreshBrowseWall() {
+async function refreshBrowseWall() {
     const token = requireTokenOrRedirect("browse-feedback");
     if (!token || !browseTargetEmail) return;
 
-    const res = api.getUserMessagesByEmail(token, browseTargetEmail);
-    if (!res.success) {
-        setFeedback("browse-feedback", res.message);
+    const res = await api.getUserMessagesByEmail(token, browseTargetEmail);
+    if (!res || !res.success) {
+        setFeedback("browse-feedback", res ? res.message : "Failed to load wall.");
         return;
     }
 
@@ -441,7 +482,7 @@ function refreshBrowseWall() {
     renderWall("browse-wall", res.data);
 }
 
-function performBrowsePost() {
+async function performBrowsePost() {
     const token = requireTokenOrRedirect("browse-feedback");
     if (!token) return;
 
@@ -457,19 +498,19 @@ function performBrowsePost() {
         return;
     }
 
-    const res = api.postMessage(token, content, browseTargetEmail);
-    if (!res.success) {
-        setFeedback("browse-feedback", res.message);
+    const res = await api.postMessage(token, content, browseTargetEmail);
+    if (!res || !res.success) {
+        setFeedback("browse-feedback", res ? res.message : "Failed to post message.");
         return;
     }
 
     setFeedback("browse-feedback", "");
     if (textarea) textarea.value = "";
-    refreshBrowseWall();
+    await refreshBrowseWall();
 }
 
 /* ---------- Account Tab ---------- */
-function validateChangePassword(event) {
+async function validateChangePassword(event) {
     event.preventDefault();
 
     const feedbackId = "changepassword-feedback";
@@ -491,10 +532,10 @@ function validateChangePassword(event) {
     const token = requireTokenOrRedirect(feedbackId);
     if (!token) return false;
 
-    const res = api.changePassword(token, oldPw, newPw1);
-    setFeedback(feedbackId, res.message);
+    const res = await api.changePassword(token, oldPw, newPw1);
+    setFeedback(feedbackId, res ? res.message : "Failed to change password.");
 
-    if (res.success) document.getElementById("changepassword-box")?.reset();
+    if (res && res.success) document.getElementById("changepassword-box")?.reset();
     return false;
 }
 
