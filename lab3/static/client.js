@@ -121,7 +121,9 @@ function xhrRequestJSON({ method, url, body, token }) {
 
         xhr.send(body ? JSON.stringify(body) : null);
     });
-} api = {
+}
+
+api = {
     // ---- AUTH ----
     // ---- AUTH (XHR) ----
     async signIn(username, password) {
@@ -280,10 +282,6 @@ async function validateSignUp(event) {
         country: document.getElementById("signup-country").value.trim(),
     };
 
-    return performSignUp(dataObject);
-}
-
-async function performSignUp(dataObject) {
     try {
         const resp = await api.signUp(dataObject);
 
