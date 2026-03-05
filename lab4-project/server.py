@@ -33,43 +33,70 @@ message_service = MessageService(
 
 
 def json_response(
-    success: bool,
     message: str,
     data: Any = None,
     status: int = 200,
-    headers: dict | None = None,
-) -> Tuple[Any, int]:
-    """
-    Format the server response into a standardized JSON structure.
-    
-    This makes getting answers easier and clearer for the client.
-    """
-    response = jsonify({"success": success, "message": message, "data": data})
+    headers: dict[str, str] | None = None,
+) -> tuple[Any, int]:
+    """Format JSON response with HTTP status codes for project."""
+    response = jsonify({"message": message, "data": data})
     if headers:
         response.headers.update(headers)
     return response, status
 
-
-
-def handle_use_case_call(func, *args, header_builder=None, **kwargs):
-    """
-    Manage all errors centrally so we don't need to write try/except every time.
-    """
+def handle_use_case_call(func, *args, header_builder=None, **kwargs) -> tuple:
+    """Execute core logic and map outcomes to a comprehensive set of HTTP status codes."""
     try:
         result = func(*args, **kwargs)
         headers = header_builder(result) if header_builder else None
-        return json_response(True, "OK", result, headers=headers)
-    except NotImplementedError as exc:
-        return json_response(False, str(exc), None, status=501)
+
+        # 201 Created: Exclusive for resource creation
+        if func.__name__ in ("sign_up", "post_message"):
+            return json_response("created", data=result, status=201, headers=headers)
+        
+        # 200 OK: Standard success for reads and updates
+        return json_response("ok", data=result, status=200, headers=headers)
+
+    except NotImplementedError:
+        # 501 Not Implemented: Route exists but core function does not
+        return json_response("not_implemented", status=501)
+
     except DomainError as exc:
-        return json_response(False, error_message(exc), None, status=200)
-    except Exception as exc:  # pragma: no cover - generic safety net
-        return json_response(
-            False,
-            f"Unexpected error: {exc}",
-            None,
-            status=500
-        )
+        msg = str(exc).lower()
+
+        # 401 Unauthorized: Invalid credentials or missing/bad token
+        if "credentials" in msg or "token" in msg or "sign in" in msg:
+            return json_response("unauthorized", status=401)
+        
+        # 403 Forbidden: Valid user but lacks necessary permissions
+        if "permission" in msg or "forbidden" in msg or "access denied" in msg:
+            return json_response("forbidden", status=403)
+        
+        # 404 Not Found: Requested resource does not exist in DB
+        if "not found" in msg:
+            return json_response("not_found", status=404)
+        
+        # 409 Conflict: Current server state conflicts with request (e.g., user exists)
+        if "exists" in msg or "conflict" in msg:
+            return json_response("user_exists", status=409)
+
+        # 422 Unprocessable Entity: Valid syntax but invalid semantics (e.g., bad email format)
+        if "format" in msg or "length" in msg or "invalid email" in msg:
+            return json_response("unprocessable_entity", status=422)
+        
+        # 400 Bad Request: Fallback for malformed requests (e.g., missing required fields)
+        return json_response("bad_request", status=400)
+
+    except Exception as exc:
+        msg = str(exc).lower()
+        
+        # 503 Service Unavailable: Infrastructure failure (e.g., database down)
+        if "database" in msg or "sqlite" in msg or "connection" in msg:
+            return json_response("service_unavailable", status=503)
+
+        # 500 Internal Server Error: Unhandled catastrophic failure
+        return json_response("server_error", status=500)
+    
     
 def get_token_from_header() -> str:
     """
