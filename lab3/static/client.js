@@ -102,7 +102,7 @@ function requireTokenOrRedirect(feedbackId) {
 // --- Lab3 Step 1.1: XHR helper for JSON APIs ---
 function xhrRequestJSON({ method, url, body, token }) {
     return new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
+        const xhr = new XMLHttpRequest(); /*interaction with server*/
         xhr.open(method, url, true);
 
         xhr.setRequestHeader("Content-Type", "application/json;charset=UTF-8");

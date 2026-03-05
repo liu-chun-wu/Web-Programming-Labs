@@ -1,0 +1,251 @@
+"""Flask inbound adapter and composition root."""
+from __future__ import annotations
+
+import json
+from typing import Any, Tuple
+
+from flask import Flask, jsonify, request
+from flask_sock import Sock
+
+
+# We use all the functions defined on the core.
+from twidder.adapters.sqlite_repo import SQLiteRepo
+from twidder.core.errors import DomainError, error_message
+from twidder.core.services.auth_user_service import AuthUserService
+from twidder.core.services.message_service import MessageService
+
+# This dictionary helps maintain only one session per user on the server.
+active_sockets = {}
+
+# Create the connection with Flask
+app = Flask(__name__)
+sock = Sock(app)
+
+# Composition root: This is where everything connects.
+# If we want to change the database, we only need to change this part.
+repo = SQLiteRepo(db_path="database.db")
+auth_service = AuthUserService(user_repo=repo, token_repo=repo)
+message_service = MessageService(
+    user_repo=repo,
+    token_repo=repo,
+    message_repo=repo
+)
+
+
+def json_response(
+    success: bool,
+    message: str,
+    data: Any = None,
+    status: int = 200,
+    headers: dict | None = None,
+) -> Tuple[Any, int]:
+    """
+    Format the server response into a standardized JSON structure.
+    
+    This makes getting answers easier and clearer for the client.
+    """
+    response = jsonify({"success": success, "message": message, "data": data})
+    if headers:
+        response.headers.update(headers)
+    return response, status
+
+
+
+def handle_use_case_call(func, *args, header_builder=None, **kwargs):
+    """
+    Manage all errors centrally so we don't need to write try/except every time.
+    """
+    try:
+        result = func(*args, **kwargs)
+        headers = header_builder(result) if header_builder else None
+        return json_response(True, "OK", result, headers=headers)
+    except NotImplementedError as exc:
+        return json_response(False, str(exc), None, status=501)
+    except DomainError as exc:
+        return json_response(False, error_message(exc), None, status=200)
+    except Exception as exc:  # pragma: no cover - generic safety net
+        return json_response(
+            False,
+            f"Unexpected error: {exc}",
+            None,
+            status=500
+        )
+    
+def get_token_from_header() -> str:
+    """
+    Extract and return the Authorization token from the request headers.
+    """
+    return request.headers.get("Authorization", "")
+
+
+@sock.route('/echo')
+def echo(ws):
+    """
+    Handle WebSocket connections for the auto-logout functionality.
+    """
+    # The client must send their session token immediately upon connection
+    data = ws.receive()
+    msg = json.loads(data)
+    token = msg.get('token')
+
+    # Use the existing auth_service from the composition root
+    user_email = auth_service.get_user_data_by_token(token).get("email") if token else None
+
+    if user_email:
+        # AUTO-LOGOUT LOGIC
+        if user_email in active_sockets:
+            try:
+                active_sockets[user_email].send("logout")
+                active_sockets[user_email].close()
+            except Exception:
+                pass
+
+        active_sockets[user_email] = ws
+
+        try:
+            while True:
+                ws.receive()
+        except Exception:
+            if user_email in active_sockets and active_sockets[user_email] == ws:
+                del active_sockets[user_email]
+
+
+@app.route("/")
+def root():
+    """
+    Serve the main client HTML file
+    """
+    return app.send_static_file("client.html")
+
+
+@app.route("/sign_in", methods=["POST"])
+def sign_in():
+    """
+    Authenticate a user and return a session token.
+    """
+    body = request.get_json(force=True, silent=True) or {}
+    username = body.get("username")
+    password = body.get("password")
+    
+    return handle_use_case_call(
+        auth_service.sign_in,
+        username,
+        password,
+        header_builder=lambda token: {"Authorization": token},
+    )
+
+
+@app.route("/sign_up", methods=["POST"])
+def sign_up():
+    """
+    Register a new user in the system.
+    """
+    body = request.get_json(force=True, silent=True) or {}
+    
+    return handle_use_case_call(
+        auth_service.sign_up,
+        body.get("email"),
+        body.get("password"),
+        body.get("firstname"),
+        body.get("familyname"),
+        body.get("gender"),
+        body.get("city"),
+        body.get("country"),
+    )
+
+
+@app.route("/sign_out", methods=["DELETE"])
+def sign_out():
+    """
+    Invalidate the user's current session token.
+    """
+    token = get_token_from_header()
+    return handle_use_case_call(auth_service.sign_out, token)
+
+
+@app.route("/change_password", methods=["PUT"])
+def change_password():
+    """
+    Update the password for the currently authenticated user.
+    """
+    token = get_token_from_header()
+    body = request.get_json(force=True, silent=True) or {}
+    oldpassword = body.get("oldPassword")
+    newpassword = body.get("newPassword")
+    
+    return handle_use_case_call(
+        auth_service.change_password, 
+        token,
+        oldpassword, 
+        newpassword
+    )
+
+
+@app.route("/get_user_data_by_token", methods=["GET"])
+def get_user_data_by_token():
+    """
+    Retrieve profile data for the currently logged-in user.
+    """
+    token = get_token_from_header()
+    return handle_use_case_call(auth_service.get_user_data_by_token, token)
+
+
+@app.route("/get_user_data_by_email/<email>", methods=["GET"])
+def get_user_data_by_email(email: str):
+    """
+    Retrieve profile data for a specific user by their email.
+    """
+    token = get_token_from_header()
+    return handle_use_case_call(
+        auth_service.get_user_data_by_email, 
+        token,
+        email
+    )
+
+
+@app.route("/post_message", methods=["POST"])
+def post_message():
+    """
+    Post a message to a user's wall.
+    """
+    token = get_token_from_header()
+    body = request.get_json(force=True, silent=True) or {}
+    message = body.get("message")
+    email = body.get("email")
+    
+    return handle_use_case_call(
+        message_service.post_message, 
+        token, 
+        message,
+        email
+    )
+
+
+@app.route("/get_user_messages_by_token", methods=["GET"])
+def get_user_messages_by_token():
+    """
+    Retrieve all wall messages for the currently logged-in user.
+    """
+    token = get_token_from_header()
+    return handle_use_case_call(
+        message_service.get_user_messages_by_token,
+        token
+    )
+
+
+@app.route("/get_user_messages_by_email/<email>", methods=["GET"])
+def get_user_messages_by_email(email: str):
+    """
+    Retrieve all wall messages for a specific user by their email.
+    """
+    token = get_token_from_header()
+    return handle_use_case_call(
+        message_service.get_user_messages_by_email,
+        token, 
+        email
+    )
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
+    
