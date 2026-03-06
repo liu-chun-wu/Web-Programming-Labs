@@ -68,7 +68,7 @@ function renderWall(containerId, messages) {
 
         /* --- LAB 4: Drag and Drop Implementation  */
         item.setAttribute("draggable", "true"); // Enable dragging for this element
-        
+
         item.ondragstart = (event) => {
             // Store the message content to be retrieved on drop
             event.dataTransfer.setData("text/plain", m.content);
@@ -95,40 +95,36 @@ function renderWall(containerId, messages) {
 }
 
 
-function setupDragAndDrop() {
-
-    const dropZone = document.getElementById("postmessage-content");
+function attachDropBehavior(textareaId, feedbackId) {
+    const dropZone = document.getElementById(textareaId);
     if (!dropZone) return;
 
-    
     dropZone.ondragover = (event) => {
         event.preventDefault();
-        // Visual feedback: change border when a message is hovering
         dropZone.style.border = "2px dashed #4A90E2";
         dropZone.style.backgroundColor = "#f0f8ff";
     };
 
-    // Reset styles when the dragged item leaves the area
     dropZone.ondragleave = () => {
         dropZone.style.border = "1px solid #ccc";
         dropZone.style.backgroundColor = "";
     };
 
-    // Handle the actual drop
     dropZone.ondrop = (event) => {
-        event.preventDefault(); // Prevent browser from opening text as a file
+        event.preventDefault();
         dropZone.style.border = "1px solid #ccc";
         dropZone.style.backgroundColor = "";
 
-        // Retrieve the text data we stored in renderWall's ondragstart
         const data = event.dataTransfer.getData("text/plain");
-        
-        
         dropZone.value = data;
-        
-        
-        setFeedback("postmessage-feedback", "Message successfully copied!");
+
+        setFeedback(feedbackId, "Message successfully copied!");
     };
+}
+
+function setupDragAndDrop() {
+    attachDropBehavior("postmessage-content", "postmessage-feedback");
+    attachDropBehavior("browse-post-content", "browse-feedback");
 }
 
 /* -----------------------------
@@ -161,13 +157,14 @@ function xhrRequestJSON({ method, url, body, token }) {
 
         xhr.onload = () => {
             let resp = null;
+
             try {
                 resp = xhr.responseText ? JSON.parse(xhr.responseText) : null;
             } catch (e) {
-                reject(new Error("Invalid JSON response from server."));
-                return;
+                // Flask auto-generated HTML error page, or any non-JSON response
+                resp = { message: getDefaultErrorKeyByStatus(xhr.status) };
             }
-            // Now we expose the status HTTP (200, 401, 404, etc.)
+
             resolve({ resp, status: xhr.status, xhr });
         };
 
@@ -179,23 +176,48 @@ function xhrRequestJSON({ method, url, body, token }) {
 
 /* --- LAB 4: diccionary for decoupling --- */
 const UI_MESSAGES = {
-    "unauthorized": "Invalid credentials or session expired.",
-    "user_exists": "This email is already registered! Try another one.",
-    "not_found": "We couldn't find a user with that email.",
-    "bad_request": "Please check the information you entered.",
-    "server_error": "Oops, server issue. Please try again later.",
-    "created": "Account successfully created! You can now log in.",
-    "ok": "Operation successful."
+    ok: "Operation successful.",
+    created: "Request completed successfully.",
+    unauthorized: "You are not authorized. Please sign in again.",
+    user_exists: "This email is already registered.",
+    not_found: "The requested resource could not be found.",
+    bad_request: "The request was invalid.",
+    forbidden: "You do not have permission to do that.",
+    unprocessable_entity: "The submitted data is not valid.",
+    method_not_allowed: "This action is not allowed for this endpoint.",
+    service_unavailable: "The service is temporarily unavailable.",
+    not_implemented: "This feature is not implemented.",
+    server_error: "An unexpected error occurred."
 };
 
 function getFriendlyMessage(errorKey, defaultMsg = "An unexpected error occurred.") {
     return UI_MESSAGES[errorKey] || defaultMsg;
 }
 
+function getDefaultErrorKeyByStatus(status) {
+    switch (status) {
+        case 400: return "bad_request";
+        case 401: return "unauthorized";
+        case 403: return "forbidden";
+        case 404: return "not_found";
+        case 405: return "method_not_allowed";
+        case 409: return "user_exists";
+        case 422: return "unprocessable_entity";
+        case 500: return "server_error";
+        case 501: return "not_implemented";
+        case 503: return "service_unavailable";
+        default: return "server_error";
+    }
+}
+
+function getErrorKey(resp, status) {
+    return resp?.message || getDefaultErrorKeyByStatus(status);
+}
+
 api = {
     // ---- AUTH ----
     async signIn(username, password) {
-        const { resp, xhr,status } = await xhrRequestJSON({
+        const { resp, xhr, status } = await xhrRequestJSON({
             method: "POST",
             url: "/sign_in",
             body: { username, password }, // backend expects "username"
@@ -207,7 +229,7 @@ api = {
     },
 
     async signUp(dataObject) {
-        const { resp,status } = await xhrRequestJSON({
+        const { resp, status } = await xhrRequestJSON({
             method: "POST",
             url: "/sign_up",
             body: dataObject,
@@ -216,7 +238,7 @@ api = {
     },
 
     async signOut(token) {
-        const { resp,status } = await xhrRequestJSON({
+        const { resp, status } = await xhrRequestJSON({
             method: "DELETE",
             url: "/sign_out",
             token,
@@ -226,7 +248,7 @@ api = {
 
     // ---- USER DATA ----
     async getUserDataByToken(token) {
-       const { resp,status } = await xhrRequestJSON({
+        const { resp, status } = await xhrRequestJSON({
             method: "GET",
             url: "/get_user_data_by_token",
             token,
@@ -235,7 +257,7 @@ api = {
     },
 
     async getUserDataByEmail(token, email) {
-        const { resp,status } = await xhrRequestJSON({
+        const { resp, status } = await xhrRequestJSON({
             method: "GET",
             url: "/get_user_data_by_email/" + encodeURIComponent(email),
             token,
@@ -245,7 +267,7 @@ api = {
 
     // ---- MESSAGES ----
     async getUserMessagesByToken(token) {
-        const { resp,status } = await xhrRequestJSON({
+        const { resp, status } = await xhrRequestJSON({
             method: "GET",
             url: "/get_user_messages_by_token",
             token,
@@ -254,7 +276,7 @@ api = {
     },
 
     async getUserMessagesByEmail(token, email) {
-        const { resp,status } = await xhrRequestJSON({
+        const { resp, status } = await xhrRequestJSON({
             method: "GET",
             url: "/get_user_messages_by_email/" + encodeURIComponent(email),
             token,
@@ -263,7 +285,7 @@ api = {
     },
 
     async postMessage(token, message, email) {
-        const { resp,status } = await xhrRequestJSON({
+        const { resp, status } = await xhrRequestJSON({
             method: "POST",
             url: "/post_message",
             token,
@@ -275,7 +297,7 @@ api = {
 
     // ---- ACCOUNT ----
     async changePassword(token, oldPassword, newPassword) {
-       const { resp,status } = await xhrRequestJSON({
+        const { resp, status } = await xhrRequestJSON({
             method: "PUT",
             url: "/change_password",
             token,
@@ -298,11 +320,11 @@ async function validateSignIn(event) {
     const feedbackId = "signin-feedback";
     if (!form) return false;
 
-    
+
     setFeedback(feedbackId, "");
     clearFieldErrors(form);
 
-    
+
     if (!form.checkValidity()) {
         form.reportValidity();
         return false;
@@ -326,11 +348,11 @@ async function validateSignIn(event) {
         // Lab 4: 200
         if (status !== 200) {
             clearStoredToken();
-            
+
             // Decoupling
             const errorKey = resp ? resp.message : "unauthorized";
             setFeedback(feedbackId, getFriendlyMessage(errorKey));
-            
+
             markFieldError(emailEl);
             markFieldError(pwEl);
             return false;
@@ -348,12 +370,12 @@ async function validateSignIn(event) {
         setFeedback(feedbackId, "");
         form.reset();
         decideView();
-        
+
     } catch (err) {
         // Handle unexpected network or parsing failures
         setFeedback(feedbackId, getFriendlyMessage("server_error"));
     }
-    
+
     return false;
 }
 
@@ -403,7 +425,7 @@ async function validateSignUp(event) {
     };
 
     try {
-        
+
         const { resp, status } = await api.signUp(dataObject);
 
         // Lab 4 
@@ -411,7 +433,7 @@ async function validateSignUp(event) {
             // Decoupling
             const errorKey = resp ? resp.message : "bad_request";
             setFeedback(feedbackId, getFriendlyMessage(errorKey));
-            
+
             // Mark email as the likely conflict/error field
             markFieldError(document.getElementById("signup-email"));
             return false;
@@ -420,7 +442,7 @@ async function validateSignUp(event) {
         // Success: Reset form and show friendly success message
         form.reset();
         setFeedback(feedbackId, getFriendlyMessage("created"));
-        
+
     } catch (err) {
         // Fallback for network or unexpected server errors
         setFeedback(feedbackId, getFriendlyMessage("server_error"));
@@ -469,39 +491,45 @@ async function loadHome() {
     const token = requireTokenOrRedirect("home-feedback");
     if (!token) return;
 
-    const { resp, status } = await api.getUserDataByToken(token);
-    
-    // Lab 4: Success is strictly 200 OK
-    if (status !== 200) {
-        handleAuthFailure(getFriendlyMessage(resp.message), "home-feedback");
-        return;
+    try {
+        const { resp, status } = await api.getUserDataByToken(token);
+
+        if (status !== 200) {
+            handleAuthFailure(getFriendlyMessage(getErrorKey(resp, status)), "home-feedback");
+            return;
+        }
+
+        const u = resp.data || {};
+        document.getElementById("home-email").textContent = u.email || "";
+        document.getElementById("home-name").textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
+        document.getElementById("home-gender").textContent = u.gender || "";
+        document.getElementById("home-city").textContent = u.city || "";
+        document.getElementById("home-country").textContent = u.country || "";
+
+        currentUserEmail = u.email || null;
+        await refreshHomeWall();
+    } catch (err) {
+        setFeedback("home-feedback", getFriendlyMessage("server_error"));
     }
-
-    const u = resp.data || {};
-    document.getElementById("home-email").textContent = u.email || "";
-    document.getElementById("home-name").textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
-    document.getElementById("home-gender").textContent = u.gender || "";
-    document.getElementById("home-city").textContent = u.city || "";
-    document.getElementById("home-country").textContent = u.country || "";
-
-    currentUserEmail = u.email || null;
-    await refreshHomeWall();
 }
 
 async function refreshHomeWall() {
     const token = requireTokenOrRedirect("home-feedback");
     if (!token) return;
 
-    // FIX: Extraer { resp, status }
-    const { resp, status } = await api.getUserMessagesByToken(token);
-    
-    if (status !== 200) {
-        handleAuthFailure(getFriendlyMessage(resp?.message), "home-feedback");
-        return;
-    }
+    try {
+        const { resp, status } = await api.getUserMessagesByToken(token);
 
-    setFeedback("home-feedback", "");
-    renderWall("home-wall", resp.data);
+        if (status !== 200) {
+            handleAuthFailure(getFriendlyMessage(getErrorKey(resp, status)), "home-feedback");
+            return;
+        }
+
+        setFeedback("home-feedback", "");
+        renderWall("home-wall", resp.data);
+    } catch (err) {
+        setFeedback("home-feedback", getFriendlyMessage("server_error"));
+    }
 }
 
 /**
@@ -515,17 +543,22 @@ async function validatePostMessage(event) {
 
     if (!token || !content) return false;
 
-    const { resp, status } = await api.postMessage(token, content, currentUserEmail);
+    try {
+        const { resp, status } = await api.postMessage(token, content, currentUserEmail);
 
-    // Check for 201 Created
-    if (status !== 201) {
-        setFeedback(feedbackId, getFriendlyMessage(resp.message));
+        if (status !== 201) {
+            setFeedback(feedbackId, getFriendlyMessage(getErrorKey(resp, status)));
+            return false;
+        }
+
+        setFeedback(feedbackId, "Message posted!");
+        document.getElementById("postmessage-content").value = "";
+        await refreshHomeWall();
+        return false;
+    } catch (err) {
+        setFeedback(feedbackId, getFriendlyMessage("server_error"));
         return false;
     }
-
-    setFeedback(feedbackId, "Message posted!");
-    await refreshHomeWall();
-    return false;
 }
 
 /* ---------- Browse Tab ---------- */
@@ -541,47 +574,49 @@ async function searchUser() {
         return;
     }
 
-    // FIX: Extraer { resp, status }
-    const { resp, status } = await api.getUserDataByEmail(token, email);
-    const resultContainer = document.getElementById("browse-result-container");
+    try {
+        const { resp, status } = await api.getUserDataByEmail(token, email);
+        const resultContainer = document.getElementById("browse-result-container");
 
-    if (status !== 200) {
-        browseTargetEmail = null;
-        if (resultContainer) resultContainer.style.display = "none";
-        
-        // Lab 4: El mensaje se decide en el cliente basado en la clave del servidor
-        const errorKey = resp ? resp.message : "not_found";
-        setFeedback(feedbackId, getFriendlyMessage(errorKey));
-        return;
+        if (status !== 200) {
+            browseTargetEmail = null;
+            if (resultContainer) resultContainer.style.display = "none";
+            setFeedback(feedbackId, getFriendlyMessage(getErrorKey(resp, status)));
+            return;
+        }
+
+        browseTargetEmail = email;
+        const u = resp.data || {};
+        document.getElementById("browse-name").textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
+        document.getElementById("browse-city").textContent = u.city || "";
+        document.getElementById("browse-country").textContent = u.country || "";
+        document.getElementById("browse-gender").textContent = u.gender || "";
+        document.getElementById("browse-email-display").textContent = u.email || "";
+
+        if (resultContainer) resultContainer.style.display = "block";
+        await refreshBrowseWall();
+    } catch (err) {
+        setFeedback(feedbackId, getFriendlyMessage("server_error"));
     }
-
-    browseTargetEmail = email;
-    const u = resp.data || {};
-    document.getElementById("browse-name").textContent = `${u.firstname || ""} ${u.familyname || ""}`.trim();
-    document.getElementById("browse-city").textContent = u.city || "";
-    document.getElementById("browse-country").textContent = u.country || "";
-    document.getElementById("browse-gender").textContent = u.gender || "";
-    document.getElementById("browse-email-display").textContent = u.email || "";
-
-    if (resultContainer) resultContainer.style.display = "block";
-    await refreshBrowseWall();
 }
-
 
 async function refreshBrowseWall() {
     const token = requireTokenOrRedirect("browse-feedback");
     if (!token || !browseTargetEmail) return;
 
-    const { resp, status } = await api.getUserMessagesByEmail(token, browseTargetEmail);
+    try {
+        const { resp, status } = await api.getUserMessagesByEmail(token, browseTargetEmail);
 
-    // Lab 4: verification 200
-    if (status !== 200) {
-        setFeedback("browse-feedback", getFriendlyMessage(resp?.message));
-        return;
+        if (status !== 200) {
+            setFeedback("browse-feedback", getFriendlyMessage(getErrorKey(resp, status)));
+            return;
+        }
+
+        setFeedback("browse-feedback", "");
+        renderWall("browse-wall", resp.data);
+    } catch (err) {
+        setFeedback("browse-feedback", getFriendlyMessage("server_error"));
     }
-
-    setFeedback("browse-feedback", "");
-    renderWall("browse-wall", resp.data);
 }
 
 
@@ -604,7 +639,7 @@ async function performBrowsePost() {
         const { resp, status } = await api.postMessage(token, content, browseTargetEmail);
 
         if (status !== 201) {
-            setFeedback(feedbackId, getFriendlyMessage(resp?.message));
+            setFeedback(feedbackId, getFriendlyMessage(getErrorKey(resp, status)));
             return;
         }
 
@@ -626,16 +661,21 @@ async function validateChangePassword(event) {
     const oldPw = document.getElementById("old-password").value;
     const newPw = document.getElementById("new-password").value;
 
-    const { resp, status } = await api.changePassword(token, oldPw, newPw);
+    try {
+        const { resp, status } = await api.changePassword(token, oldPw, newPw);
 
-    if (status !== 200) {
-        setFeedback(feedbackId, getFriendlyMessage(resp.message));
+        if (status !== 200) {
+            setFeedback(feedbackId, getFriendlyMessage(getErrorKey(resp, status)));
+            return false;
+        }
+
+        setFeedback(feedbackId, "Password updated successfully.");
+        document.getElementById("changepassword-box")?.reset();
+        return false;
+    } catch (err) {
+        setFeedback(feedbackId, getFriendlyMessage("server_error"));
         return false;
     }
-
-    setFeedback(feedbackId, "Password updated successfully.");
-    document.getElementById("changepassword-box")?.reset();
-    return false;
 }
 
 async function performSignOut() {
