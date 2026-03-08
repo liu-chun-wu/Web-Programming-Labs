@@ -209,7 +209,13 @@ function getDefaultErrorKeyByStatus(status) {
 }
 
 function getErrorKey(resp, status) {
-    return resp?.message || getDefaultErrorKeyByStatus(status);
+    const defaultKey = getDefaultErrorKeyByStatus(status);
+
+    if ((status === 404 || status === 409) && resp?.message) {
+        return resp.message;
+    }
+
+    return defaultKey;
 }
 
 api = {
@@ -425,8 +431,6 @@ async function validateSignUp(event) {
 
         // Lab 4 
         if (status !== 201) {
-            // Decoupling
-            const errorKey = resp ? resp.message : "bad_request";
             setFeedback(feedbackId, getFriendlyMessage(getErrorKey(resp, status)));
 
             // Mark email as the likely conflict/error field
