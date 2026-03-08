@@ -183,7 +183,6 @@ const UI_MESSAGES = {
     not_found: "The requested resource could not be found.",
     bad_request: "The request was invalid.",
     forbidden: "You do not have permission to do that.",
-    unprocessable_entity: "The submitted data is not valid.",
     method_not_allowed: "This action is not allowed for this endpoint.",
     service_unavailable: "The service is temporarily unavailable.",
     not_implemented: "This feature is not implemented.",
@@ -202,7 +201,6 @@ function getDefaultErrorKeyByStatus(status) {
         case 404: return "not_found";
         case 405: return "method_not_allowed";
         case 409: return "user_exists";
-        case 422: return "unprocessable_entity";
         case 500: return "server_error";
         case 501: return "not_implemented";
         case 503: return "service_unavailable";
@@ -348,10 +346,7 @@ async function validateSignIn(event) {
         // Lab 4: 200
         if (status !== 200) {
             clearStoredToken();
-
-            // Decoupling
-            const errorKey = resp ? resp.message : "unauthorized";
-            setFeedback(feedbackId, getFriendlyMessage(errorKey));
+            setFeedback(feedbackId, getFriendlyMessage(getErrorKey(resp, status)));
 
             markFieldError(emailEl);
             markFieldError(pwEl);
@@ -432,7 +427,7 @@ async function validateSignUp(event) {
         if (status !== 201) {
             // Decoupling
             const errorKey = resp ? resp.message : "bad_request";
-            setFeedback(feedbackId, getFriendlyMessage(errorKey));
+            setFeedback(feedbackId, getFriendlyMessage(getErrorKey(resp, status)));
 
             // Mark email as the likely conflict/error field
             markFieldError(document.getElementById("signup-email"));
